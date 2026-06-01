@@ -1,0 +1,530 @@
+# Architecture Governance Catalog — global expansion
+# Conforms to schema/architecture-governance-catalog.schema.yaml (v0.2.0).
+# Clauses are sourced to real standards. `scf_domain` maps to the Secure Controls
+# Framework domain (the cross-mapping spine across 100+ authorities); `oscal_control`
+# gives a NIST/ISO id where confident. BOTH are INDICATIVE pointers for the import
+# step — reconcile against the actual SCF workbook / OSCAL catalogs before audit use.
+# `applicability` is OPTIONAL: absent = universal (applies to every profile).
+
+catalog_version: "0.2.0"
+clauses:
+
+  # ============ ENTERPRISE ARCHITECTURE / STRUCTURE / QUALITY ============
+  - id: AGC-STRUCT-001
+    title: Dependency direction
+    statement: "Inner/domain layers MUST NOT import outer/infrastructure layers; no cyclic dependencies between modules."
+    severity: must
+    domain: structure
+    arc42_section: 5
+    source: { framework: arc42, ref: "§5 Building Block View", version: "v9" }
+    scf_domain: SEA
+    enforcement: { kind: archunit-ts, check_ref: "rules/layered-architecture.ts", blocks_merge: true }
+
+  - id: AGC-STRUCT-002
+    title: Significant decisions recorded
+    statement: "Every architecturally-significant decision MUST be captured as an ADR (MADR) and linked from the architecture document."
+    severity: must
+    domain: structure
+    arc42_section: 9
+    source: { framework: arc42, ref: "§9 Architecture Decisions", version: "v9" }
+    scf_domain: GOV
+    enforcement: { kind: manual-evidence, evidence: "ADR exists and is referenced in architecture.md" }
+
+  - id: AGC-STRUCT-003
+    title: Quality scenarios are measurable
+    statement: "Each quality requirement MUST be a measurable scenario (stimulus, response, measure) — no unquantified adjectives."
+    severity: should
+    domain: structure
+    arc42_section: 10
+    source: { framework: arc42, ref: "§10 Quality Requirements", version: "v9" }
+
+  - id: AGC-EA-001
+    title: Target-architecture conformance
+    statement: "Solutions SHOULD conform to the defined target/reference architecture or record a governed deviation (ADM-style)."
+    severity: should
+    domain: ea
+    arc42_section: 4
+    source: { framework: TOGAF, ref: "ADM Architecture Governance" }
+    scf_domain: GOV
+
+  - id: AGC-QUAL-001
+    title: Product-quality characteristics
+    statement: "The design SHOULD address the ISO/IEC 25010 quality characteristics relevant to the product (performance, security, maintainability, reliability, usability)."
+    severity: should
+    domain: quality
+    arc42_section: 10
+    source: { framework: "ISO/IEC 25010", ref: "Product quality model" }
+
+  # ============ CLOUD / INFRASTRUCTURE / PLATFORM ============
+  - id: AGC-INFRA-001
+    title: Well-Architected review
+    statement: "A cloud Well-Architected review SHOULD be performed across all pillars (operational excellence, security, reliability, performance, cost, sustainability)."
+    severity: should
+    domain: infra
+    arc42_section: 7
+    source: { framework: "Cloud Well-Architected (AWS/Azure/GCP)", ref: "All pillars" }
+    scf_domain: CLD
+
+  - id: AGC-INFRA-002
+    title: Baseline hardening
+    statement: "OS, container, and cloud baselines MUST follow an approved CIS Benchmark (or equivalent) hardening profile."
+    severity: must
+    domain: infra
+    arc42_section: 7
+    source: { framework: "CIS Benchmarks", ref: "Level 1+" }
+    scf_domain: AST
+    enforcement: { kind: rego, check_ref: "policy/cis-baseline.rego", blocks_merge: false }
+    oscal_control: "NIST-800-53 CM-6"
+
+  - id: AGC-INFRA-003
+    title: Zero-trust segmentation
+    statement: "Network and service access SHOULD follow zero-trust principles: no implicit trust, per-request authorization, least privilege."
+    severity: should
+    domain: infra
+    arc42_section: 7
+    source: { framework: "NIST 800-207", ref: "Zero Trust Architecture" }
+    scf_domain: NET
+    oscal_control: "NIST-800-53 AC-4"
+
+  # ============ SECURITY (global) ============
+  - id: AGC-SEC-001
+    title: Authentication standard
+    statement: "All identities MUST authenticate via the approved IdP (no bespoke credential stores); MFA MUST be enforced for privileged access."
+    severity: must
+    domain: security
+    arc42_section: 8
+    source: { framework: "ISO/IEC 27001", ref: "A.8 / IAM" }
+    scf_domain: IAC
+    oscal_control: "NIST-800-53 IA-2"
+
+  - id: AGC-SEC-003
+    title: Encryption everywhere
+    statement: "Data at rest MUST use customer-managed keys; data in transit MUST use TLS 1.2+; no plaintext PII in logs."
+    severity: must
+    domain: security
+    arc42_section: 8
+    source: { framework: "ISO/IEC 27001", ref: "A.8.24 Cryptography" }
+    scf_domain: CRY
+    enforcement: { kind: rego, check_ref: "policy/encryption-at-rest.rego", blocks_merge: true }
+    oscal_control: "NIST-800-53 SC-13"
+
+  - id: AGC-SEC-004
+    title: Secrets management
+    statement: "Secrets MUST be sourced from the approved secrets manager at runtime and MUST NOT appear in source, config, or images."
+    severity: must
+    domain: security
+    arc42_section: 8
+    source: { framework: "ISO/IEC 27001", ref: "A.8.24" }
+    scf_domain: CRY
+    enforcement: { kind: archgate, check_ref: "ARCH-SEC-004-secrets.rules.ts", blocks_merge: true }
+
+  - id: AGC-SEC-005
+    title: Security function coverage
+    statement: "The architecture SHOULD evidence coverage of the NIST CSF 2.0 functions (Govern, Identify, Protect, Detect, Respond, Recover)."
+    severity: should
+    domain: security
+    arc42_section: 8
+    source: { framework: "NIST CSF 2.0", ref: "Core functions" }
+    scf_domain: GOV
+
+  - id: AGC-SEC-008
+    title: Vulnerability management SLAs
+    statement: "Vulnerability detection MUST be continuous and remediation MUST meet defined SLAs by severity."
+    severity: must
+    domain: security
+    arc42_section: 8
+    source: { framework: "ISO/IEC 27001", ref: "Vulnerability mgmt" }
+    scf_domain: VPM
+    oscal_control: "NIST-800-53 RA-5"
+
+  # ============ DEVSECOPS / SUPPLY CHAIN ============
+  - id: AGC-DSO-001
+    title: Secure SDLC practices
+    statement: "The delivery pipeline SHOULD implement the NIST SSDF practice groups (PO, PS, PW, RV)."
+    severity: should
+    domain: devsecops
+    arc42_section: 8
+    source: { framework: "NIST SSDF (800-218)", ref: "Practices" }
+    scf_domain: TDA
+
+  - id: AGC-DSO-002
+    title: Build provenance (SLSA)
+    statement: "Release artifacts MUST have verifiable build provenance at SLSA Build Level 2 or higher."
+    severity: must
+    domain: devsecops
+    arc42_section: 7
+    source: { framework: "SLSA", ref: "Build L2+", version: "v1.0" }
+    scf_domain: TDA
+    enforcement: { kind: rego, check_ref: "policy/slsa-provenance.rego", blocks_merge: true }
+
+  - id: AGC-DSO-003
+    title: SBOM per release
+    statement: "Every release MUST publish a software bill of materials (CycloneDX or SPDX)."
+    severity: must
+    domain: devsecops
+    arc42_section: 7
+    source: { framework: "CycloneDX / SPDX", ref: "SBOM" }
+    scf_domain: TPM
+    enforcement: { kind: archgate, check_ref: "ARCH-DSO-003-sbom.rules.ts", blocks_merge: true }
+
+  - id: AGC-DSO-004
+    title: Artifact signing
+    statement: "Build artifacts and container images SHOULD be cryptographically signed (e.g. Sigstore) and signatures verified at deploy."
+    severity: should
+    domain: devsecops
+    arc42_section: 7
+    source: { framework: "Sigstore", ref: "Signing/verification" }
+    scf_domain: CRY
+
+  - id: AGC-DSO-005
+    title: Application verification level
+    statement: "App tiers SHOULD meet the OWASP ASVS verification level appropriate to their risk (L1/L2/L3)."
+    severity: should
+    domain: devsecops
+    arc42_section: 8
+    source: { framework: "OWASP ASVS", ref: "Verification level" }
+    scf_domain: WEB
+
+  - id: AGC-DSO-006
+    title: Pipeline scanning gates
+    statement: "CI MUST run dependency, SAST, and secret scanning, and MUST block on findings above the agreed severity."
+    severity: must
+    domain: devsecops
+    arc42_section: 8
+    source: { framework: "OWASP / NIST SSDF", ref: "RV practices" }
+    scf_domain: VPM
+    enforcement: { kind: archgate, check_ref: "ARCH-DSO-006-scan.rules.ts", blocks_merge: true }
+
+  # ============ AI / ML GOVERNANCE ============
+  - id: AGC-AI-001
+    title: Model inventory & human oversight
+    statement: "Every ML/GenAI component MUST be in the model inventory with an owner, validation record, and human-oversight mechanism for material decisions."
+    severity: must
+    domain: ai
+    arc42_section: 5
+    source: { framework: "ISO/IEC 42001", ref: "AI management system" }
+    scf_domain: AAT
+    applicability: { use_cases: [regulated-fs, us-banking, ai-high-risk], criticality: [high, critical] }
+    enforcement: { kind: manual-evidence, evidence: "model factsheet + validation ADR" }
+
+  - id: AGC-AI-003
+    title: AI management-system controls
+    statement: "AI systems SHOULD implement ISO/IEC 42001 controls (AI policy, impact assessment, lifecycle management, data governance)."
+    severity: should
+    domain: ai
+    arc42_section: 8
+    source: { framework: "ISO/IEC 42001", ref: "Annex A controls" }
+    scf_domain: AAT
+    applicability: { use_cases: [ai-high-risk, regulated-fs, us-banking] }
+
+  - id: AGC-AI-004
+    title: AI risk functions
+    statement: "AI risk SHOULD be managed across the NIST AI RMF functions (Govern, Map, Measure, Manage)."
+    severity: should
+    domain: ai
+    arc42_section: 8
+    source: { framework: "NIST AI RMF", ref: "Core functions", version: "1.0" }
+    scf_domain: AAT
+    applicability: { use_cases: [ai-high-risk, regulated-fs, us-banking] }
+
+  - id: AGC-AI-005
+    title: LLM threat mitigations
+    statement: "LLM components MUST mitigate the OWASP LLM Top 10 risks (prompt injection, sensitive-data disclosure, insecure output handling, excessive agency)."
+    severity: must
+    domain: ai
+    arc42_section: 8
+    source: { framework: "OWASP LLM Top 10", ref: "LLM01-LLM10" }
+    scf_domain: AAT
+    applicability: { use_cases: [ai-high-risk, regulated-fs] }
+    enforcement: { kind: manual-evidence, evidence: "LLM threat model + guardrail design" }
+
+  - id: AGC-AI-006
+    title: Agentic safety controls
+    statement: "Autonomous/agentic actions MUST have human-in-the-loop for material effects, a kill switch, and bounded tool permissions (least agency)."
+    severity: must
+    domain: ai
+    arc42_section: 6
+    source: { framework: "OWASP Agentic Top 10 / NIST AI RMF", ref: "Autonomy controls" }
+    scf_domain: AAT
+    applicability: { use_cases: [ai-high-risk], criticality: [high, critical] }
+
+  # ============ PRIVACY / PII ============
+  - id: AGC-PRIV-001
+    title: Privacy by design
+    statement: "Systems processing personal data MUST implement privacy-by-design and a privacy information management system (ISO/IEC 27701)."
+    severity: must
+    domain: privacy
+    arc42_section: 2
+    source: { framework: "ISO/IEC 27701", ref: "PIMS" }
+    scf_domain: PRI
+    applicability: { use_cases: [regulated-fs, us-banking, ai-high-risk, global-saas] }
+
+  - id: AGC-PRIV-002
+    title: Data minimization
+    statement: "The design MUST collect and retain only personal data necessary for the stated purpose (minimization + purpose limitation)."
+    severity: must
+    domain: privacy
+    arc42_section: 8
+    source: { framework: "GDPR / ISO 27701", ref: "Minimization" }
+    scf_domain: PRI
+
+  - id: AGC-PRIV-003
+    title: Data-subject rights
+    statement: "The architecture SHOULD support data-subject rights (access, rectification, erasure, portability) operationally."
+    severity: should
+    domain: privacy
+    arc42_section: 5
+    source: { framework: "GDPR / CCPA / LGPD", ref: "DSAR" }
+    scf_domain: PRI
+
+  - id: AGC-PRIV-004
+    title: PII inventory & classification
+    statement: "Personal and sensitive data MUST be inventoried and classified, with handling rules per classification tier."
+    severity: must
+    domain: privacy
+    arc42_section: 8
+    source: { framework: "ISO/IEC 27701 / NIST Privacy Framework", ref: "Inventory" }
+    scf_domain: DCH
+
+  # ============ DATA / RESIDENCY (global) ============
+  - id: AGC-DATA-001
+    title: Data residency
+    statement: "In-scope personal data MUST reside in the approved region(s); processing outside them requires an approved transfer mechanism."
+    severity: must
+    domain: data
+    arc42_section: 7
+    source: { framework: "Data sovereignty", ref: "Residency" }
+    scf_domain: DCH
+    enforcement: { kind: rego, check_ref: "policy/data-residency.rego", blocks_merge: true }
+    oscal_control: "ISO-27001 A.5.31"
+
+  - id: AGC-DATA-002
+    title: Cross-border transfer mechanism
+    statement: "Any cross-border transfer of personal data MUST have a documented lawful mechanism (adequacy, SCC/IDTA, or local equivalent)."
+    severity: must
+    domain: data
+    arc42_section: 7
+    source: { framework: "GDPR Ch.V / global transfer law", ref: "Transfers" }
+    scf_domain: PRI
+
+  - id: AGC-DATA-003
+    title: Data-localization compliance
+    statement: "Where an in-scope jurisdiction mandates localization (e.g. China PIPL, India DPDP, Russia), the design MUST keep the relevant data in-country."
+    severity: must
+    domain: data
+    arc42_section: 7
+    source: { framework: "PIPL / DPDP / local law", ref: "Localization" }
+    scf_domain: CPL
+    applicability: { use_cases: [global-saas, regulated-fs] }
+
+  # ============ OBSERVABILITY / TELEMETRY ============
+  - id: AGC-OBS-001
+    title: Audit logging
+    statement: "Security-relevant and customer-impacting events MUST be logged immutably with defined retention; logs MUST exclude plaintext PII."
+    severity: must
+    domain: observability
+    arc42_section: 8
+    source: { framework: "ISO/IEC 27001", ref: "Logging" }
+    scf_domain: MON
+    oscal_control: "NIST-800-53 AU-2"
+
+  - id: AGC-OBS-002
+    title: OpenTelemetry instrumentation
+    statement: "Services SHOULD emit traces, metrics, and logs via OpenTelemetry with consistent semantic conventions."
+    severity: should
+    domain: observability
+    arc42_section: 8
+    source: { framework: "OpenTelemetry", ref: "Signals + semconv" }
+    scf_domain: MON
+
+  - id: AGC-OBS-003
+    title: SLOs and SLIs
+    statement: "Each user-facing service SHOULD define SLOs with measurable SLIs and error budgets (SRE)."
+    severity: should
+    domain: observability
+    arc42_section: 10
+    source: { framework: "Google SRE", ref: "SLO/SLI" }
+
+  - id: AGC-OBS-004
+    title: Correlated structured logging
+    statement: "Logs SHOULD be structured and correlated with trace and request identifiers for end-to-end traceability."
+    severity: should
+    domain: observability
+    arc42_section: 8
+    source: { framework: "OpenTelemetry / SRE", ref: "Correlation" }
+    scf_domain: MON
+
+  # ============ CODING STANDARDS ============
+  - id: AGC-CODE-001
+    title: Enforced style baseline
+    statement: "Each codebase SHOULD enforce an agreed lint/style baseline in CI for its language(s)."
+    severity: should
+    domain: coding
+    arc42_section: 8
+    source: { framework: "Language style guides", ref: "Lint baseline" }
+    enforcement: { kind: archgate, check_ref: "ARCH-CODE-001-lint.rules.ts", blocks_merge: false }
+
+  - id: AGC-CODE-002
+    title: Versioning & commit hygiene
+    statement: "Releases SHOULD use SemVer and commits SHOULD follow Conventional Commits to enable automated changelogs."
+    severity: should
+    domain: coding
+    arc42_section: 9
+    source: { framework: "SemVer / Conventional Commits", ref: "Versioning" }
+
+  - id: AGC-CODE-003
+    title: Secure coding
+    statement: "Code SHOULD follow recognised secure-coding guidance (CERT / OWASP) for its stack."
+    severity: should
+    domain: coding
+    arc42_section: 8
+    source: { framework: "CERT / OWASP", ref: "Secure coding" }
+    scf_domain: TDA
+
+  - id: AGC-CODE-004
+    title: Safety-critical coding
+    statement: "Safety-critical components MAY be required to follow MISRA or equivalent and provide static-analysis evidence."
+    severity: may
+    domain: coding
+    arc42_section: 8
+    source: { framework: "MISRA", ref: "C/C++ guidelines" }
+    applicability: { use_cases: [safety-critical] }
+
+  # ============ RESILIENCE / CONTINUITY ============
+  - id: AGC-RES-002
+    title: Recovery objectives defined and tested
+    statement: "RTO and RPO MUST be defined per service tier and the DR approach validated; no single-region SPOF for tier-1 services."
+    severity: must
+    domain: resilience
+    arc42_section: 7
+    source: { framework: "ISO 22301 / WAF Reliability", ref: "RTO/RPO" }
+    scf_domain: BCD
+
+  - id: AGC-RES-003
+    title: Resilience testing
+    statement: "Critical services SHOULD validate resilience through failure-injection / chaos testing against defined hypotheses."
+    severity: should
+    domain: resilience
+    arc42_section: 6
+    source: { framework: "SRE / ISO 22301", ref: "Resilience testing" }
+    scf_domain: BCD
+
+  # ============ BANKING / FINANCIAL ============
+  - id: AGC-FIN-001
+    title: Payments messaging standard
+    statement: "Payment messaging SHOULD use ISO 20022 where applicable for interoperability and richer data."
+    severity: should
+    domain: financial
+    arc42_section: 3
+    source: { framework: "ISO 20022", ref: "Payments messaging" }
+    applicability: { use_cases: [regulated-fs, us-banking], domains: [payments] }
+
+  - id: AGC-FIN-002
+    title: Banking service alignment
+    statement: "Banking capabilities MAY align to BIAN service domains for a common reference taxonomy."
+    severity: may
+    domain: financial
+    arc42_section: 4
+    source: { framework: "BIAN", ref: "Service Landscape" }
+    applicability: { use_cases: [regulated-fs, us-banking] }
+
+  - id: AGC-FIN-003
+    title: Cardholder-data scope control
+    statement: "Cardholder data environments MUST be segmented and minimized to constrain PCI DSS scope."
+    severity: must
+    domain: financial
+    arc42_section: 7
+    source: { framework: "PCI DSS", ref: "Scope / segmentation", version: "v4.0" }
+    scf_domain: NET
+    applicability: { use_cases: [regulated-fs, us-banking, global-saas], domains: [payments, cards] }
+
+  - id: AGC-FIN-004
+    title: Model risk management
+    statement: "Material models MUST follow a model-risk lifecycle (development, validation, ongoing monitoring) with independent validation."
+    severity: must
+    domain: financial
+    arc42_section: 5
+    source: { framework: "US SR 11-7 / PRA SS1/23", ref: "Model risk" }
+    scf_domain: AAT
+    applicability: { use_cases: [us-banking, regulated-fs, ai-high-risk], criticality: [high, critical] }
+
+  - id: AGC-FIN-005
+    title: Change controls & segregation of duties
+    statement: "Financially-relevant systems MUST enforce change controls and segregation of duties with auditable approvals."
+    severity: must
+    domain: financial
+    arc42_section: 8
+    source: { framework: "SOX / COBIT", ref: "ITGC" }
+    scf_domain: CHG
+    applicability: { use_cases: [us-banking, regulated-fs] }
+
+  # ============ COMPLIANCE: EU/UK FS (retained from v0.1) ============
+  - id: AGC-COMP-001
+    title: ICT third-party register
+    statement: "Every ICT third-party supporting an in-scope service MUST be in the Register of ICT Arrangements with criticality assessed."
+    severity: must
+    domain: compliance
+    arc42_section: 7
+    source: { framework: DORA, ref: "Article 28" }
+    scf_domain: TPM
+    applicability: { use_cases: [regulated-fs], criticality: [high, critical] }
+
+  - id: AGC-COMP-002
+    title: Concentration risk
+    statement: "The architecture MUST avoid undue concentration on a single ICT provider for tier-1 services without a documented exit plan."
+    severity: should
+    domain: compliance
+    arc42_section: 4
+    source: { framework: DORA, ref: "Article 29" }
+    scf_domain: TPM
+    applicability: { use_cases: [regulated-fs], criticality: [critical] }
+
+  - id: AGC-COMP-003
+    title: Major-incident reporting readiness
+    statement: "The design MUST support detection, classification, and reporting of major ICT incidents within regulatory timelines."
+    severity: must
+    domain: compliance
+    arc42_section: 6
+    source: { framework: DORA, ref: "Articles 17-23" }
+    scf_domain: IRO
+    applicability: { use_cases: [regulated-fs], criticality: [high, critical] }
+
+  - id: AGC-COMP-CD-001
+    title: Foreseeable-harm by design
+    statement: "Customer-facing journeys MUST avoid foreseeable harm and evidence good outcomes (no dark patterns, accessible, intelligible)."
+    severity: must
+    domain: compliance
+    arc42_section: 1
+    source: { framework: "FCA Consumer Duty", ref: "PRIN 2A" }
+    scf_domain: GOV
+    applicability: { use_cases: [regulated-fs], domains: [customer-facing] }
+
+  - id: AGC-COMP-GDPR-001
+    title: DPIA before high-risk processing
+    statement: "High-risk processing MUST have an approved DPIA before the architecture is baselined."
+    severity: must
+    domain: compliance
+    arc42_section: 2
+    source: { framework: "UK/EU GDPR", ref: "Article 35" }
+    scf_domain: PRI
+    applicability: { use_cases: [regulated-fs, ai-high-risk], criticality: [high, critical] }
+
+  - id: AGC-AI-002
+    title: High-risk AI transparency
+    statement: "High-risk AI MUST provide logging, transparency, and explainability sufficient for EU AI Act Articles 13-14."
+    severity: should
+    domain: ai
+    arc42_section: 8
+    source: { framework: "EU AI Act", ref: "Articles 13-14", version: "2024" }
+    scf_domain: AAT
+    applicability: { use_cases: [regulated-fs, ai-high-risk] }
+
+  # ============ ACCESSIBILITY ============
+  - id: AGC-A11Y-001
+    title: Accessibility conformance
+    statement: "Customer-facing UIs MUST meet WCAG 2.2 AA (and EN 301 549 where public-sector)."
+    severity: must
+    domain: accessibility
+    arc42_section: 1
+    source: { framework: "WCAG 2.2", ref: "Level AA" }
+    applicability: { domains: [customer-facing] }

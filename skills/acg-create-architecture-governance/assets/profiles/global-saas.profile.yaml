@@ -1,0 +1,56 @@
+profile:
+  id: global-saas
+  title: Global SaaS — multi-region, customer-facing
+  description: General-purpose cloud SaaS with personal data, no sector-specific regulator. Security/privacy/devsecops baseline with global data-transfer awareness.
+  catalog: ../catalog/architecture-governance-catalog.yaml
+  catalog_version: "0.2.0"
+  context: { use_case: global-saas, default_criticality: medium, domains: [customer-facing], ai_in_scope: false, jurisdictions: [GLOBAL] }
+  frameworks:
+    - { id: "NIST CSF 2.0", mandatory: true }
+    - { id: "ISO/IEC 27001", mandatory: true }
+    - { id: "ISO/IEC 27701", mandatory: true }
+    - { id: "OWASP ASVS", mandatory: false }
+    - { id: "SLSA", mandatory: false }
+    - { id: "OpenTelemetry", mandatory: false }
+    - { id: "WCAG 2.2", mandatory: true }
+    - { id: "CIS Benchmarks", mandatory: false }
+  include:
+    - AGC-STRUCT-001
+    - AGC-STRUCT-002
+    - AGC-STRUCT-003
+    - AGC-QUAL-001
+    - AGC-INFRA-001
+    - AGC-INFRA-002
+    - AGC-INFRA-003
+    - AGC-SEC-001
+    - AGC-SEC-003
+    - AGC-SEC-004
+    - AGC-SEC-005
+    - AGC-SEC-008
+    - AGC-DSO-001
+    - AGC-DSO-002
+    - AGC-DSO-003
+    - AGC-DSO-005
+    - AGC-DSO-006
+    - AGC-PRIV-001
+    - AGC-PRIV-002
+    - AGC-PRIV-003
+    - AGC-PRIV-004
+    - AGC-DATA-001
+    - AGC-DATA-002
+    - AGC-DATA-003
+    - AGC-OBS-001
+    - AGC-OBS-002
+    - AGC-OBS-003
+    - AGC-OBS-004
+    - AGC-CODE-001
+    - AGC-CODE-002
+    - AGC-CODE-003
+    - AGC-RES-002
+    - AGC-RES-003
+    - AGC-FIN-003
+    - AGC-A11Y-001
+  tailor: {}
+  persistent_facts:
+    - "Multi-region SaaS handling customer personal data; global data-transfer law applies."
+  enterprise_overlay: "{project-root}/_bmad/custom/architecture-governance.enterprise.yaml"

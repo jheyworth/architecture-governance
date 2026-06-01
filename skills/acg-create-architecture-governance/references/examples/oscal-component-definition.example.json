@@ -1,0 +1,465 @@
+{
+  "component-definition": {
+    "uuid": "bbb4ffb3-120f-4e01-bbc2-0731364623bc",
+    "metadata": {
+      "title": "Architecture Governance \u2014 regulated-fs-customer-app",
+      "last-modified": "2026-05-31T09:48:25+00:00",
+      "version": "1.0.0",
+      "oscal-version": "1.1.2",
+      "roles": [
+        {
+          "id": "architect",
+          "title": "Architecture Governance Owner"
+        }
+      ]
+    },
+    "components": [
+      {
+        "uuid": "b25c5457-b26e-4cb5-9076-71892df300cc",
+        "type": "policy",
+        "title": "Architecture Governance Contract",
+        "description": "Governance contract for profile 'regulated-fs-customer-app', derived from catalog 0.1.0. 16 clauses.",
+        "props": [
+          {
+            "name": "profile",
+            "value": "regulated-fs-customer-app"
+          },
+          {
+            "name": "catalog-version",
+            "value": "0.1.0"
+          }
+        ],
+        "control-implementations": [
+          {
+            "uuid": "55c78b80-9256-407c-a541-a3eafad41095",
+            "source": "architecture-governance-catalog.yaml",
+            "description": "Architecture governance clauses mapped to _LOCAL controls.",
+            "implemented-requirements": [
+              {
+                "uuid": "a44d5f8b-2e2a-40e3-b5b5-fb3f3d81150a",
+                "control-id": "AGC-STRUCT-001",
+                "description": "Satisfied by governance clause AGC-STRUCT-001 (Dependency direction). Inner/domain layers MUST NOT import from outer/infrastructure layers; dependencies point inward only. No cyclic dependencies between modules.",
+                "props": [
+                  {
+                    "name": "governance-clause",
+                    "value": "AGC-STRUCT-001",
+                    "ns": "https://forgemedialab.dev/arch-governance"
+                  },
+                  {
+                    "name": "severity",
+                    "value": "must"
+                  },
+                  {
+                    "name": "enforcement",
+                    "value": "archunit-ts"
+                  },
+                  {
+                    "name": "verification-method",
+                    "value": "automated"
+                  },
+                  {
+                    "name": "check-ref",
+                    "value": "rules/layered-architecture.ts"
+                  }
+                ]
+              },
+              {
+                "uuid": "ba35d2b1-d1e1-4a74-b424-c0ec87603c22",
+                "control-id": "AGC-STRUCT-002",
+                "description": "Satisfied by governance clause AGC-STRUCT-002 (Significant decisions recorded). Every architecturally-significant decision MUST be captured as an ADR (MADR format) and linked from the architecture document's decisions section.",
+                "props": [
+                  {
+                    "name": "governance-clause",
+                    "value": "AGC-STRUCT-002",
+                    "ns": "https://forgemedialab.dev/arch-governance"
+                  },
+                  {
+                    "name": "severity",
+                    "value": "must"
+                  },
+                  {
+                    "name": "enforcement",
+                    "value": "manual-evidence"
+                  },
+                  {
+                    "name": "verification-method",
+                    "value": "manual"
+                  }
+                ]
+              },
+              {
+                "uuid": "70631530-c64e-45ca-a828-7e0da53afd0d",
+                "control-id": "AGC-STRUCT-003",
+                "description": "Satisfied by governance clause AGC-STRUCT-003 (Quality scenarios are measurable). Each quality requirement MUST be expressed as a measurable scenario (stimulus, response, measure) \u2014 no unquantified adjectives ('fast', 'secure').",
+                "props": [
+                  {
+                    "name": "governance-clause",
+                    "value": "AGC-STRUCT-003",
+                    "ns": "https://forgemedialab.dev/arch-governance"
+                  },
+                  {
+                    "name": "severity",
+                    "value": "should"
+                  },
+                  {
+                    "name": "enforcement",
+                    "value": "none"
+                  },
+                  {
+                    "name": "verification-method",
+                    "value": "manual"
+                  }
+                ]
+              },
+              {
+                "uuid": "8df1168f-fcc9-4083-b6f0-29ab741f321a",
+                "control-id": "AGC-SEC-004",
+                "description": "Satisfied by governance clause AGC-SEC-004 (Secrets management). Secrets MUST be sourced from the approved secrets manager at runtime; secrets MUST NOT appear in source, config, or container images.",
+                "props": [
+                  {
+                    "name": "governance-clause",
+                    "value": "AGC-SEC-004",
+                    "ns": "https://forgemedialab.dev/arch-governance"
+                  },
+                  {
+                    "name": "severity",
+                    "value": "must"
+                  },
+                  {
+                    "name": "enforcement",
+                    "value": "archgate"
+                  },
+                  {
+                    "name": "verification-method",
+                    "value": "automated"
+                  },
+                  {
+                    "name": "check-ref",
+                    "value": "ARCH-SEC-004-secrets.rules.ts"
+                  }
+                ]
+              },
+              {
+                "uuid": "06ec5e1d-adc3-4aaf-b902-413ecdf6f00a",
+                "control-id": "AGC-DATA-GDPR-001",
+                "description": "Satisfied by governance clause AGC-DATA-GDPR-001 (DPIA before high-risk processing). Any high-risk processing (special-category data, large-scale, profiling, children) MUST have an approved DPIA before the architecture is baselined.",
+                "props": [
+                  {
+                    "name": "governance-clause",
+                    "value": "AGC-DATA-GDPR-001",
+                    "ns": "https://forgemedialab.dev/arch-governance"
+                  },
+                  {
+                    "name": "severity",
+                    "value": "must"
+                  },
+                  {
+                    "name": "enforcement",
+                    "value": "manual-evidence"
+                  },
+                  {
+                    "name": "verification-method",
+                    "value": "manual"
+                  }
+                ]
+              },
+              {
+                "uuid": "c7519217-27d8-4779-9698-53e7191e2e48",
+                "control-id": "AGC-RES-002",
+                "description": "Satisfied by governance clause AGC-RES-002 (Recovery objectives defined and tested). RTO and RPO MUST be defined per service tier and the DR approach MUST be validated; no single-region single-point-of-failure for tier-1 services.",
+                "props": [
+                  {
+                    "name": "governance-clause",
+                    "value": "AGC-RES-002",
+                    "ns": "https://forgemedialab.dev/arch-governance"
+                  },
+                  {
+                    "name": "severity",
+                    "value": "must"
+                  },
+                  {
+                    "name": "enforcement",
+                    "value": "none"
+                  },
+                  {
+                    "name": "verification-method",
+                    "value": "manual"
+                  }
+                ]
+              },
+              {
+                "uuid": "504a8c5c-f56f-4585-810e-87c302ef22d8",
+                "control-id": "AGC-COMP-001",
+                "description": "Satisfied by governance clause AGC-COMP-001 (ICT third-party register). Every ICT third-party arrangement supporting an in-scope service MUST be in the Register of ICT Arrangements with criticality and substitutability assessed.",
+                "props": [
+                  {
+                    "name": "governance-clause",
+                    "value": "AGC-COMP-001",
+                    "ns": "https://forgemedialab.dev/arch-governance"
+                  },
+                  {
+                    "name": "severity",
+                    "value": "must"
+                  },
+                  {
+                    "name": "enforcement",
+                    "value": "manual-evidence"
+                  },
+                  {
+                    "name": "verification-method",
+                    "value": "manual"
+                  }
+                ]
+              },
+              {
+                "uuid": "d0008ff4-43ee-47c7-8c50-b9e6439ccecf",
+                "control-id": "AGC-COMP-002",
+                "description": "Satisfied by governance clause AGC-COMP-002 (Concentration risk). The architecture MUST NOT create undue concentration on a single ICT provider for tier-1 services without a documented exit/substitutability plan.",
+                "props": [
+                  {
+                    "name": "governance-clause",
+                    "value": "AGC-COMP-002",
+                    "ns": "https://forgemedialab.dev/arch-governance"
+                  },
+                  {
+                    "name": "severity",
+                    "value": "must"
+                  },
+                  {
+                    "name": "enforcement",
+                    "value": "none"
+                  },
+                  {
+                    "name": "verification-method",
+                    "value": "manual"
+                  }
+                ]
+              },
+              {
+                "uuid": "6e4bb5c6-ab8d-4689-9249-c2d1f56a941d",
+                "control-id": "AGC-COMP-003",
+                "description": "Satisfied by governance clause AGC-COMP-003 (Major-incident reporting readiness). The design MUST support detection, classification and reporting of major ICT incidents within DORA timelines (initial/intermediate/final).",
+                "props": [
+                  {
+                    "name": "governance-clause",
+                    "value": "AGC-COMP-003",
+                    "ns": "https://forgemedialab.dev/arch-governance"
+                  },
+                  {
+                    "name": "severity",
+                    "value": "must"
+                  },
+                  {
+                    "name": "enforcement",
+                    "value": "none"
+                  },
+                  {
+                    "name": "verification-method",
+                    "value": "manual"
+                  }
+                ]
+              },
+              {
+                "uuid": "1a156027-c81a-4c9c-941a-875f80492202",
+                "control-id": "AGC-COMP-CD-001",
+                "description": "Satisfied by governance clause AGC-COMP-CD-001 (Foreseeable-harm by design). Customer-facing journeys MUST be designed to avoid foreseeable harm and evidence good outcomes (e.g. no dark patterns, accessible, intelligible disclosures).",
+                "props": [
+                  {
+                    "name": "governance-clause",
+                    "value": "AGC-COMP-CD-001",
+                    "ns": "https://forgemedialab.dev/arch-governance"
+                  },
+                  {
+                    "name": "severity",
+                    "value": "must"
+                  },
+                  {
+                    "name": "enforcement",
+                    "value": "manual-evidence"
+                  },
+                  {
+                    "name": "verification-method",
+                    "value": "manual"
+                  }
+                ]
+              },
+              {
+                "uuid": "897e3b11-1faa-4a5b-a359-40f4553943a4",
+                "control-id": "AGC-AI-002",
+                "description": "Satisfied by governance clause AGC-AI-002 (High-risk AI transparency). If the system is high-risk under the EU AI Act, the design MUST provide logging, transparency and explainability sufficient for the Article 13/14 obligations.",
+                "props": [
+                  {
+                    "name": "governance-clause",
+                    "value": "AGC-AI-002",
+                    "ns": "https://forgemedialab.dev/arch-governance"
+                  },
+                  {
+                    "name": "severity",
+                    "value": "must"
+                  },
+                  {
+                    "name": "enforcement",
+                    "value": "none"
+                  },
+                  {
+                    "name": "verification-method",
+                    "value": "manual"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "02825ae6-5272-4324-95de-7d9fe2509725",
+            "source": "https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json",
+            "description": "Architecture governance clauses mapped to NIST-800-53 controls.",
+            "implemented-requirements": [
+              {
+                "uuid": "da2e4c5b-4c3c-48b4-a274-9d1de55ba741",
+                "control-id": "ia-2",
+                "description": "Satisfied by governance clause AGC-SEC-001 (Authentication standard). All human and service identities MUST authenticate via the approved IdP; no bespoke credential stores. MFA MUST be enforced for privileged access.",
+                "props": [
+                  {
+                    "name": "governance-clause",
+                    "value": "AGC-SEC-001",
+                    "ns": "https://forgemedialab.dev/arch-governance"
+                  },
+                  {
+                    "name": "severity",
+                    "value": "must"
+                  },
+                  {
+                    "name": "enforcement",
+                    "value": "manual-evidence"
+                  },
+                  {
+                    "name": "verification-method",
+                    "value": "manual"
+                  }
+                ]
+              },
+              {
+                "uuid": "f20dea67-bfc7-4247-a228-387f2c4ffdc4",
+                "control-id": "sc-13",
+                "description": "Satisfied by governance clause AGC-SEC-003 (Encryption everywhere). Data at rest MUST be encrypted with customer-managed keys; data in transit MUST use TLS 1.2+; no plaintext PII in logs.",
+                "props": [
+                  {
+                    "name": "governance-clause",
+                    "value": "AGC-SEC-003",
+                    "ns": "https://forgemedialab.dev/arch-governance"
+                  },
+                  {
+                    "name": "severity",
+                    "value": "must"
+                  },
+                  {
+                    "name": "enforcement",
+                    "value": "rego"
+                  },
+                  {
+                    "name": "verification-method",
+                    "value": "automated"
+                  },
+                  {
+                    "name": "check-ref",
+                    "value": "policy/encryption-at-rest.rego"
+                  }
+                ]
+              },
+              {
+                "uuid": "de5fe609-12f2-4e07-984c-291f3590852e",
+                "control-id": "au-2",
+                "description": "Satisfied by governance clause AGC-OBS-001 (Audit logging). Security-relevant and customer-impacting events MUST be logged immutably with the defined retention; logs MUST exclude plaintext PII.",
+                "props": [
+                  {
+                    "name": "governance-clause",
+                    "value": "AGC-OBS-001",
+                    "ns": "https://forgemedialab.dev/arch-governance"
+                  },
+                  {
+                    "name": "severity",
+                    "value": "must"
+                  },
+                  {
+                    "name": "enforcement",
+                    "value": "none"
+                  },
+                  {
+                    "name": "verification-method",
+                    "value": "manual"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "45bc7198-e3d1-4696-ab79-b68da6a16b07",
+            "source": "urn:iso:std:iso-iec:27001:ed-3:2022",
+            "description": "Architecture governance clauses mapped to ISO-27001 controls.",
+            "implemented-requirements": [
+              {
+                "uuid": "7ea14a49-196c-4b05-874e-af7849fed506",
+                "control-id": "A.5.31",
+                "description": "Satisfied by governance clause AGC-DATA-001 (Data residency). All data stores and processing for in-scope personal data MUST reside in the approved region(s); cross-border transfer requires an approved SCC/IDTA.",
+                "props": [
+                  {
+                    "name": "governance-clause",
+                    "value": "AGC-DATA-001",
+                    "ns": "https://forgemedialab.dev/arch-governance"
+                  },
+                  {
+                    "name": "severity",
+                    "value": "must"
+                  },
+                  {
+                    "name": "enforcement",
+                    "value": "rego"
+                  },
+                  {
+                    "name": "verification-method",
+                    "value": "automated"
+                  },
+                  {
+                    "name": "check-ref",
+                    "value": "policy/data-residency.rego"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "ebbd086b-f9bd-48b5-b6ec-f20c4f9a590e",
+            "source": "urn:eu:reg:2024:1689",
+            "description": "Architecture governance clauses mapped to EU-AI-Act controls.",
+            "implemented-requirements": [
+              {
+                "uuid": "aed907b9-67ea-4a32-8843-4ced8bb6fdad",
+                "control-id": "Art.14 (human oversight)",
+                "description": "Satisfied by governance clause AGC-AI-001 (Model inventory & human oversight). Every ML/GenAI component MUST be in the model inventory with an owner, a validation record, and a defined human-oversight mechanism for material decisions.",
+                "props": [
+                  {
+                    "name": "governance-clause",
+                    "value": "AGC-AI-001",
+                    "ns": "https://forgemedialab.dev/arch-governance"
+                  },
+                  {
+                    "name": "severity",
+                    "value": "must"
+                  },
+                  {
+                    "name": "enforcement",
+                    "value": "manual-evidence"
+                  },
+                  {
+                    "name": "verification-method",
+                    "value": "manual"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

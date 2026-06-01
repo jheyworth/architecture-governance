@@ -1,0 +1,78 @@
+# Scenario Profile: Regulated FS — Customer-Facing Application
+# ------------------------------------------------------------------
+# A profile is an OPINIONATED, SMALL bundle. It SELECTS clause ids from
+# the catalog, applies the scenario's framework set, sets criticality,
+# and may TAILOR individual clauses (tighten should->must, add params).
+# The enterprise overlay slot is where a specific bank adds its own.
+#
+# This maps to OSCAL profile (import + set-parameters + alter) and is
+# consumed by the generator skill, which resolves:
+#   catalog (base) -> this profile (team) -> enterprise overlay (user)
+# using the same append/override rules BMAD's customize.toml uses.
+# ------------------------------------------------------------------
+
+profile:
+  id: regulated-fs-customer-app
+  title: Regulated FS — Customer-Facing Application
+  description: >
+    UK/EU regulated financial services, customer-facing, customer data in scope,
+    may include ML/GenAI. Tuned for FCA Consumer Duty, PRA model risk, DORA,
+    UK GDPR, and (if AI) the EU AI Act.
+  catalog: ../catalog/architecture-governance-catalog.yaml
+  catalog_version: "0.2.0"          # staleness pin: regenerate if catalog moves past this
+
+  # Scenario context — also injected into the architect's persistent_facts.
+  context:
+    use_case: regulated-fs
+    default_criticality: high
+    domains: [customer-facing, payments, lending]
+    ai_in_scope: true               # set false to drop AGC-AI-* and EU AI Act clauses
+    jurisdictions: [UK, EU]
+
+  # Framework set surfaced in the contract header (provenance for auditors).
+  frameworks:
+    - { id: FCA-Consumer-Duty, mandatory: true }
+    - { id: PRA-SS1/23,        mandatory: true }
+    - { id: DORA,              mandatory: true }
+    - { id: UK-GDPR,           mandatory: true }
+    - { id: EU-AI-Act,         mandatory: false, applies_when: ai_in_scope }
+    - { id: NCSC-CAF,          mandatory: false }
+
+  # SELECT — the bundle. Keep it tight; this is the whole point of a profile.
+  include:
+    - AGC-STRUCT-001
+    - AGC-STRUCT-002
+    - AGC-STRUCT-003
+    - AGC-SEC-001
+    - AGC-SEC-003
+    - AGC-SEC-004
+    - AGC-DATA-001
+    - AGC-COMP-GDPR-001
+    - AGC-RES-002
+    - AGC-OBS-001
+    - AGC-COMP-001        # DORA register
+    - AGC-COMP-002        # DORA concentration
+    - AGC-COMP-003        # DORA incident reporting
+    - AGC-COMP-CD-001     # Consumer Duty
+    - AGC-AI-001          # included because ai_in_scope: true
+    - AGC-AI-002
+
+  # TAILOR — scenario-specific overrides. Override wins (BMAD scalar semantics).
+  tailor:
+    AGC-COMP-002:
+      severity: must            # tighten: concentration risk is hard-blocking for this scenario
+    AGC-DATA-001:
+      params:
+        approved_regions: [eu-west-2, eu-west-1]   # binds the rego check
+    AGC-AI-002:
+      severity: must            # for customer-facing FS, treat transparency as hard
+
+  # Profile-level standing facts the architect should carry verbatim.
+  persistent_facts:
+    - "This is a regulated UK/EU financial services, customer-facing system."
+    - "Customer personal and financial data is in scope; default data criticality is HIGH."
+    - "FCA Consumer Duty applies: design must evidence good outcomes and avoid foreseeable harm."
+
+  # ENTERPRISE OVERLAY — the user/org tier. Left as a pointer; a specific bank
+  # drops its own file here to add house standards (e.g. approved cloud, golden paths).
+  enterprise_overlay: "{project-root}/_bmad/custom/architecture-governance.enterprise.yaml"

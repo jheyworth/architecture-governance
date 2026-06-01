@@ -1,0 +1,51 @@
+profile:
+  id: us-banking
+  title: US Banking — customer-facing, regulated
+  description: US chartered/financial-services context. Model risk, payments, card data, ITGC/SOX, US privacy. May include AI.
+  catalog: ../catalog/architecture-governance-catalog.yaml
+  catalog_version: "0.2.0"
+  context: { use_case: us-banking, default_criticality: high, domains: [customer-facing, payments, lending], ai_in_scope: true, jurisdictions: [US] }
+  frameworks:
+    - { id: "FFIEC", mandatory: true }
+    - { id: "US SR 11-7 (model risk)", mandatory: true }
+    - { id: "PCI DSS v4.0", mandatory: true }
+    - { id: "SOX / COBIT ITGC", mandatory: true }
+    - { id: "NIST CSF 2.0", mandatory: true }
+    - { id: "GLBA / CCPA", mandatory: true }
+    - { id: "ISO/IEC 42001", mandatory: false, applies_when: ai_in_scope }
+  include:
+    - AGC-STRUCT-001
+    - AGC-STRUCT-002
+    - AGC-EA-001
+    - AGC-SEC-001
+    - AGC-SEC-003
+    - AGC-SEC-004
+    - AGC-SEC-005
+    - AGC-SEC-008
+    - AGC-INFRA-002
+    - AGC-INFRA-003
+    - AGC-DSO-002
+    - AGC-DSO-003
+    - AGC-DSO-006
+    - AGC-PRIV-001
+    - AGC-PRIV-002
+    - AGC-PRIV-004
+    - AGC-DATA-001
+    - AGC-OBS-001
+    - AGC-OBS-003
+    - AGC-RES-002
+    - AGC-FIN-001
+    - AGC-FIN-002
+    - AGC-FIN-003
+    - AGC-FIN-004
+    - AGC-FIN-005
+    - AGC-AI-001
+    - AGC-AI-003
+    - AGC-AI-004
+    - AGC-A11Y-001
+  tailor:
+    AGC-DATA-001: { params: { approved_regions: [us-east-1, us-east-2, us-west-2] } }
+  persistent_facts:
+    - "US banking, customer-facing; material models require independent validation (SR 11-7)."
+    - "Cardholder data in scope; PCI DSS scope must be segmented and minimized."
+  enterprise_overlay: "{project-root}/_bmad/custom/architecture-governance.enterprise.yaml"

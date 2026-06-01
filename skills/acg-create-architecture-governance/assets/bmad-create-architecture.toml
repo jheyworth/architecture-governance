@@ -1,0 +1,25 @@
+# EMITTED by acg-create-architecture-governance (step-05).
+# Lands at: {project-root}/_bmad/custom/bmad-create-architecture.toml  (TEAM tier)
+# If a team file already exists, step-05 MERGES (arrays append) rather than overwrites.
+#
+# This is the whole point of the integration: the architect now carries the
+# governance contract for the entire run, acknowledges it on activation, and is
+# audited against it at completion — with zero manual edits by the user.
+
+[workflow]
+
+# 1) STEER — load the generated contract as a persistent fact (file-glob, BMAD-native).
+#    Appends to bmad-create-architecture's existing persistent_facts.
+persistent_facts = [
+  "file:{project-root}/**/architecture-governance.md",
+]
+
+# 2) PRE-FLIGHT — make the architect acknowledge the contract before Step 1 proper.
+#    Points at a generated step that summarises MUST clauses and asks for explicit ack.
+activation_steps_prepend = [
+  "{project-root}/_bmad/custom/steps/preflight-governance-ack.md",
+]
+
+# 3) GATE — at architecture completion (Step 8), audit architecture.md against the contract.
+#    Override-wins scalar. Produces a PASS / violations report; CI uses exit code.
+on_complete = "python3 {project-root}/_bmad/scripts/check_governance_conformance.py --clauses {planning_artifacts}/architecture-governance.clauses.json --architecture {planning_artifacts}/architecture.md --contract {planning_artifacts}/architecture-governance.md --project-root {project-root} --exemptions {project-root}/_bmad/custom/governance-exemptions.json --report {planning_artifacts}/governance-conformance.md"

@@ -1,0 +1,41 @@
+profile:
+  id: ai-high-risk
+  title: AI High-Risk System
+  description: AI/GenAI-centric system in a high-risk setting. AI management, model risk, LLM/agentic safety, transparency, privacy.
+  catalog: ../catalog/architecture-governance-catalog.yaml
+  catalog_version: "0.2.0"
+  context: { use_case: ai-high-risk, default_criticality: high, domains: [ai, customer-facing], ai_in_scope: true, jurisdictions: [GLOBAL, EU] }
+  frameworks:
+    - { id: "ISO/IEC 42001", mandatory: true }
+    - { id: "NIST AI RMF", mandatory: true }
+    - { id: "EU AI Act", mandatory: true }
+    - { id: "OWASP LLM / Agentic Top 10", mandatory: true }
+    - { id: "ISO/IEC 27701", mandatory: true }
+  include:
+    - AGC-STRUCT-001
+    - AGC-STRUCT-002
+    - AGC-STRUCT-003
+    - AGC-AI-001
+    - AGC-AI-002
+    - AGC-AI-003
+    - AGC-AI-004
+    - AGC-AI-005
+    - AGC-AI-006
+    - AGC-FIN-004
+    - AGC-SEC-001
+    - AGC-SEC-003
+    - AGC-SEC-004
+    - AGC-SEC-008
+    - AGC-PRIV-001
+    - AGC-PRIV-002
+    - AGC-PRIV-004
+    - AGC-COMP-GDPR-001
+    - AGC-DATA-001
+    - AGC-DATA-002
+    - AGC-OBS-001
+    - AGC-OBS-002
+  tailor:
+    AGC-AI-002: { severity: must }
+  persistent_facts:
+    - "AI is the core of the system and the setting is high-risk; human oversight, kill switch, and model validation are mandatory."
+  enterprise_overlay: "{project-root}/_bmad/custom/architecture-governance.enterprise.yaml"

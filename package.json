@@ -1,0 +1,10 @@
+{
+  "name": "architecture-governance",
+  "version": "0.2.0",
+  "description": "Architecture Governance module for BMAD: selectable architecture standards distilled into a governance contract the architecture workflow adheres to, with conformance checking and OSCAL export.",
+  "license": "MIT",
+  "author": "ForgeMediaLab Ltd",
+  "keywords": ["bmad", "bmad-module", "architecture-governance", "agent-skills", "oscal", "arckit"],
+  "bmad": { "moduleCode": "acg", "moduleDefinition": "skills/module.yaml" },
+  "repository": { "type": "git", "url": "https://github.com/jheyworth/architecture-governance" }
+}

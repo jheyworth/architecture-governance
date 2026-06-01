@@ -1,0 +1,25 @@
+{
+  "profile": "regulated-fs-customer-app",
+  "generatedAt": "2026-05-31T00:00:00+00:00",
+  "catalogVersion": "0.1.0",
+  "clauses": [
+    {"id":"AGC-STRUCT-001","title":"Dependency direction","severity":"must",
+     "enforcement":{"kind":"archunit-ts","check_ref":"tests/arch/layered.test.ts","blocks_merge":true}},
+    {"id":"AGC-STRUCT-002","title":"Significant decisions recorded","severity":"must",
+     "derived_from":[{"artifact":"ADR","field":"register"}],
+     "enforcement":{"kind":"manual-evidence","evidence":"ADR exists and referenced"}},
+    {"id":"AGC-SEC-003","title":"Encryption everywhere","severity":"must",
+     "derived_from":[{"artifact":"NFR-SEC-003","field":"encryption"}],
+     "enforcement":{"kind":"rego","check_ref":"policy/encryption-at-rest.rego","blocks_merge":true}},
+    {"id":"AGC-DATA-GDPR-001","title":"DPIA before high-risk processing","severity":"must",
+     "derived_from":[{"artifact":"DPIA","field":"screening"}],
+     "enforcement":{"kind":"manual-evidence","evidence":"DPIA linked"}},
+    {"id":"AGC-COMP-CD-001","title":"Foreseeable-harm by design","severity":"must",
+     "statement":"Customer journeys MUST avoid foreseeable harm and evidence good outcomes.",
+     "enforcement":{"kind":"manual-evidence","evidence":"outcomes mapped + UX sign-off"}},
+    {"id":"AGC-COMP-002","title":"Concentration risk","severity":"must",
+     "statement":"No undue concentration on a single ICT provider for tier-1 without an exit plan."},
+    {"id":"AGC-AI-002","title":"High-risk AI transparency","severity":"may",
+     "statement":"High-risk AI SHOULD provide logging/transparency for Art 13/14."}
+  ]
+}

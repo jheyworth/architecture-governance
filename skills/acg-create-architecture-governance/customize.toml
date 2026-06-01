@@ -1,0 +1,33 @@
+# DO NOT EDIT -- overwritten on every update.
+# Workflow customization surface for acg-create-architecture-governance.
+# Mirrors the BMM [workflow] shape. Override in
+#   {project-root}/_bmad/custom/acg-create-architecture-governance.toml (team)
+#   {project-root}/_bmad/custom/acg-create-architecture-governance.user.toml (user)
+
+[workflow]
+
+# Steps before standard activation. Use for pre-flight catalog availability checks.
+activation_steps_prepend = []
+
+# Steps after greet, before the workflow begins.
+activation_steps_append = []
+
+# Standing context for the whole run. Append in overrides.
+persistent_facts = [
+  "A governance contract is STEERING for the architect, not hard enforcement.",
+  "Every clause MUST be traceable to a real source: arc42 section, ArcKit id, or framework article.",
+  "Keep the selected bundle small and opinionated -- a profile, not the whole catalog.",
+]
+
+# Default catalog + profile search paths (override per org).
+default_catalog = "{skill-root}/assets/catalog/architecture-governance-catalog.yaml"
+default_profiles_dir = "{skill-root}/assets/profiles"
+
+# Default binding target — the architecture workflow this governs.
+bind_target_skill = "bmad-create-architecture"
+
+# Emit enforcement stubs for clauses with an `enforcement:` block? (archunit-ts | rego | archgate)
+emit_enforcement_stubs = true
+
+# Scalar run at Step 6 after the contract + binding are written. Override wins.
+on_complete = ""

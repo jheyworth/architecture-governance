@@ -1,0 +1,37 @@
+profile:
+  id: devsecops-baseline
+  title: DevSecOps Baseline
+  description: "Engineering-hygiene baseline applicable to any team: secure SDLC, supply-chain integrity, scanning, observability, coding standards."
+  catalog: ../catalog/architecture-governance-catalog.yaml
+  catalog_version: "0.2.0"
+  context: { use_case: devsecops-baseline, default_criticality: medium, domains: [], ai_in_scope: false, jurisdictions: [GLOBAL] }
+  frameworks:
+    - { id: "NIST SSDF (800-218)", mandatory: true }
+    - { id: "SLSA", mandatory: true }
+    - { id: "OWASP ASVS", mandatory: false }
+    - { id: "CIS Benchmarks", mandatory: false }
+    - { id: "OpenTelemetry", mandatory: false }
+    - { id: "Sigstore", mandatory: false }
+  include:
+    - AGC-STRUCT-001
+    - AGC-STRUCT-002
+    - AGC-DSO-001
+    - AGC-DSO-002
+    - AGC-DSO-003
+    - AGC-DSO-004
+    - AGC-DSO-005
+    - AGC-DSO-006
+    - AGC-SEC-003
+    - AGC-SEC-004
+    - AGC-SEC-008
+    - AGC-INFRA-002
+    - AGC-CODE-001
+    - AGC-CODE-002
+    - AGC-CODE-003
+    - AGC-OBS-001
+    - AGC-OBS-002
+    - AGC-OBS-004
+  tailor: {}
+  persistent_facts:
+    - "This is an engineering-hygiene baseline; it layers under any domain/jurisdiction profile."
+  enterprise_overlay: "{project-root}/_bmad/custom/architecture-governance.enterprise.yaml"

@@ -1,0 +1,19 @@
+code: acg
+name: "Architecture Governance"
+description: "Selectable architecture standards distilled into a governance contract that the architecture workflow adheres to, with conformance checking and OSCAL export."
+module_version: 0.2.0
+default_selected: false
+module_greeting: >
+  Architecture Governance is ready. Run the governance workflow to turn a scenario
+  profile into a contract that bmad-create-architecture will adhere to, then check
+  conformance and export OSCAL. Catalog, profiles and schema live in the skill's assets.
+
+governance_output_folder:
+  prompt: "Where should governance contracts and conformance reports be saved?"
+  default: "{project-root}/_bmad-output/governance"
+  result: "{value}"
+
+enforcement_runtime:
+  prompt: "Which conformance enforcement runtime should stubs target? (archgate | archunit-ts | opa | none)"
+  default: "none"
+  result: "{value}"

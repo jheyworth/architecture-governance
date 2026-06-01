@@ -1,0 +1,145 @@
+# Architecture Governance Catalog — Entry Schema
+# ------------------------------------------------------------------
+# Defines the shape of a single governance CLAUSE in the catalog.
+# A catalog is the SUPERSET of clauses. A profile (see profiles/)
+# selects a subset and tailors it. The generator skill distils the
+# selected clauses into an architecture-governance.md contract and
+# the customize.toml that binds it to bmad-create-architecture.
+#
+# Design notes:
+#  - Tiering mirrors OSCAL catalog -> profile -> tailoring AND BMAD's
+#    base -> team -> user customize.toml merge. Same semantics on purpose.
+#  - Every clause is RFC-2119 phrased (MUST/SHOULD/MAY) so severity is
+#    mechanical, not editorial.
+#  - `derived_from` is the single-source-of-truth pointer. If the source
+#    artifact version changes, the clause is stale -> regenerate.
+#  - `enforcement` is the optional bridge to the runtime layer
+#    (ArchUnitTS / dependency-cruiser / Rego / Archgate / manual+evidence).
+# ------------------------------------------------------------------
+
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: ArchitectureGovernanceClause
+type: object
+required: [id, title, statement, severity, source]   # applicability optional: absent = universal
+additionalProperties: false
+
+properties:
+
+  id:
+    type: string
+    pattern: "^AGC-[A-Z]+-[0-9]{3}$"
+    description: "Stable clause id, e.g. AGC-SEC-003. Domain segment groups clauses."
+
+  title:
+    type: string
+    description: "Short human label."
+
+  statement:
+    type: string
+    description: >
+      The governance rule, RFC-2119 phrased. One enforceable assertion per clause.
+      e.g. 'All data at rest MUST be encrypted with a customer-managed key.'
+
+  severity:
+    type: string
+    enum: [must, should, may]
+    description: >
+      Maps to enforcement severity: must->error (blocks), should->warn, may->info.
+
+  domain:
+    type: string
+    enum: [structure, security, data, resilience, observability, integration, compliance, ai, cost, devsecops, privacy, infra, coding, accessibility, financial, ea, quality]
+    description: "Governance domain. Also encoded in the id segment."
+
+  arc42_section:
+    type: integer
+    minimum: 1
+    maximum: 12
+    description: >
+      Which arc42 section this clause primarily governs.
+      1 Intro&Goals · 2 Constraints · 3 Context&Scope · 4 Solution Strategy ·
+      5 Building Block View · 6 Runtime View · 7 Deployment View ·
+      8 Cross-cutting Concepts · 9 Architecture Decisions · 10 Quality Requirements ·
+      11 Risks&Tech Debt · 12 Glossary
+
+  source:
+    type: object
+    required: [framework, ref]
+    additionalProperties: false
+    properties:
+      framework:
+        type: string
+        description: "e.g. arc42, ArcKit-PRIN, ArcKit-REQ, DORA, FCA-Consumer-Duty, PRA-SS1/23, UK-GDPR, EU-AI-Act, NCSC-CAF"
+      ref:
+        type: string
+        description: "Locator within the framework, e.g. 'Principle 4', 'NFR-SEC-003', 'Article 30', 'PRIN 2A.2'."
+      version:
+        type: string
+        description: "Source version/date. Used for staleness detection."
+      url:
+        type: string
+
+  derived_from:
+    type: array
+    description: >
+      Single-source-of-truth pointers into upstream project artifacts (ArcKit IDs,
+      file paths). Drives staleness checks: contract is invalid if any source is newer.
+    items:
+      type: object
+      required: [artifact, field]
+      properties:
+        artifact: { type: string, description: "e.g. ARC-001-PRIN, ARC-001-REQ" }
+        field:    { type: string, description: "e.g. 'Principle 4 / Validation Gates', 'NFR-SEC-003'" }
+
+  applicability:
+    type: object
+    required: [use_cases]
+    additionalProperties: false
+    properties:
+      use_cases:
+        type: array
+        items: { type: string }
+        description: "Scenario tags a profile filters on, e.g. regulated-fs, uk-public-sector, internal-tool."
+      domains:
+        type: array
+        items: { type: string }
+        description: "Business domains, e.g. payments, lending, customer-facing."
+      criticality:
+        type: array
+        items: { type: string, enum: [low, medium, high, critical] }
+        description: "Applies at/above these criticality levels."
+
+  rationale:
+    type: string
+
+  enforcement:
+    type: object
+    description: "Optional bridge to the runtime conformance layer. Omit for steer-only clauses."
+    required: [kind]
+    additionalProperties: false
+    properties:
+      kind:
+        type: string
+        enum: [archunit-ts, dependency-cruiser, rego, archgate, manual-evidence]
+      check_ref:
+        type: string
+        description: "Path/id of the rule, e.g. rules/no-cross-domain-imports.ts, policy/data-residency.rego"
+      blocks_merge:
+        type: boolean
+        default: false
+        description: "If true, a violation fails CI (exit 1). Tie to severity:must."
+      evidence:
+        type: string
+        description: "For manual-evidence: what artifact proves compliance (e.g. ADR + DPIA link)."
+
+  scf_domain:
+    type: string
+    description: >
+      Secure Controls Framework domain prefix (e.g. CRY, MON, TPM, PRI, AAT, SEA, TDA).
+      Indicative cross-mapping spine; reconcile to SCF control level on import.
+
+  oscal_control:
+    type: string
+    description: >
+      Optional mapping to an OSCAL control id (e.g. NIST 800-53 AC-2, ISO 27001 A.8.24)
+      for the regulated-fs export path. Enables OSCAL profile / assessment-result output.
