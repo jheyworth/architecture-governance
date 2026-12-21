@@ -72,6 +72,8 @@ class ClauseResult:
     verdict: Verdict
     detail: str = ""
     blocking: bool = False
+    approver: Optional[str] = None
+    expires: Optional[str] = None
 
 
 @dataclass
@@ -395,11 +397,16 @@ def evaluate(manifest: dict, ctx: Context, exemptions: dict[str, dict]) -> list[
         kind = enf.get("kind", "none")
 
         if cid in exemptions:
+            ex = exemptions[cid]
+            approver = str(ex.get("approver", "")).strip() or None
+            expires = str(ex.get("expires", "")).strip() or None
             results.append(ClauseResult(cid, clause.get("title", ""), sev, kind,
                                         Verdict.EXEMPT,
-                                        f"waived: {exemptions[cid].get('reason','')} "
-                                        f"(approver {exemptions[cid].get('approver','?')}, "
-                                        f"expires {exemptions[cid].get('expires','n/a')})"))
+                                        f"waived: {ex.get('reason','')} "
+                                        f"(approver {approver or '?'}, "
+                                        f"expires {expires or 'n/a'})",
+                                        approver=approver,
+                                        expires=expires))
             continue
 
         checker = _DISPATCH.get(kind, check_soft)
@@ -523,12 +530,17 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.report:
         Path(args.report).write_text(report_md)
     if args.json_report:
+        def _serialize_result(r: ClauseResult) -> dict:
+            row = {k: v for k, v in r.__dict__.items() if v is not None}
+            row["verdict"] = r.verdict.value
+            return row
+
         Path(args.json_report).write_text(json.dumps({
             "profile": manifest.get("profile"),
             "blocking": blocking_count,
             "staleness": staleness,
             "exemption_warnings": exemption_warnings,
-            "results": [r.__dict__ | {"verdict": r.verdict.value} for r in results],
+            "results": [_serialize_result(r) for r in results],
         }, indent=2, default=str))
 
     print(report_md)

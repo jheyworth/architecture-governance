@@ -67,14 +67,17 @@ def parse_oscal_control(raw: str) -> tuple[str, str]:
     return fw, ctrl
 
 
-def _metadata(title: str) -> dict:
-    return {
+def _metadata(title: str, remarks: str = "") -> dict:
+    meta = {
         "title": title,
         "last-modified": now(),
         "version": "1.0.0",
         "oscal-version": OSCAL_VERSION,
         "roles": [{"id": "architect", "title": "Architecture Governance Owner"}],
     }
+    if remarks:
+        meta["remarks"] = remarks
+    return meta
 
 
 # --------------------------------------------------------------------------- #
@@ -141,7 +144,7 @@ def build_component_definition(sidecar: dict) -> dict:
 # assessment-results (SAR)
 # --------------------------------------------------------------------------- #
 
-_SATISFIED = {"PASS", "EXEMPT"}
+_SATISFIED = {"PASS"}
 
 
 def build_assessment_results(report: dict, sidecar: dict, comp_def_href: str) -> dict:
@@ -156,6 +159,18 @@ def build_assessment_results(report: dict, sidecar: dict, comp_def_href: str) ->
         fw, ctrl = parse_oscal_control(oc) if oc else ("_LOCAL", cid)
         enf_kind = r.get("kind", "none")
         method = "TEST" if enf_kind in {"archunit-ts", "dependency-cruiser", "rego", "archgate"} else "EXAMINE"
+        verdict = r.get("verdict", "")
+
+        obs_props = [
+            {"name": "verdict", "value": verdict},
+            {"name": "governance-clause", "value": cid},
+        ]
+        if verdict == "EXEMPT":
+            obs_props.append({"name": "waived", "value": "true"})
+            if r.get("approver"):
+                obs_props.append({"name": "waiver-approver", "value": str(r["approver"])})
+            if r.get("expires"):
+                obs_props.append({"name": "waiver-expires", "value": str(r["expires"])})
 
         obs_uuid = u()
         observations.append({
@@ -163,20 +178,20 @@ def build_assessment_results(report: dict, sidecar: dict, comp_def_href: str) ->
             "title": f"{cid} — {r.get('title','')}",
             "description": r.get("detail", ""),
             "methods": [method],
-            "props": [{"name": "verdict", "value": r.get("verdict", "")},
-                      {"name": "governance-clause", "value": cid}],
+            "props": obs_props,
             "collected": now(),
         })
 
-        state = "satisfied" if r.get("verdict") in _SATISFIED else "not-satisfied"
+        state = "satisfied" if verdict in _SATISFIED else "not-satisfied"
+        reason = "waived" if verdict == "EXEMPT" else verdict
         findings.append({
             "uuid": u(),
             "title": f"{cid} {state}",
-            "description": f"Clause {cid} ({r.get('severity','').upper()}) verdict {r.get('verdict')}.",
+            "description": f"Clause {cid} ({r.get('severity','').upper()}) verdict {verdict}.",
             "target": {
                 "type": "objective-id",
                 "target-id": ctrl,
-                "status": {"state": state, "reason": r.get("verdict", "")},
+                "status": {"state": state, "reason": reason},
             },
             "related-observations": [{"observation-uuid": obs_uuid}],
         })
@@ -184,11 +199,15 @@ def build_assessment_results(report: dict, sidecar: dict, comp_def_href: str) ->
             reviewed.append({"control-id": ctrl})
             seen_controls.add(ctrl)
 
+    href = comp_def_href or "#assessment-plan-not-provided"
+    remarks = "" if comp_def_href else (
+        "No OSCAL assessment plan was supplied; import-ap.href is a placeholder."
+    )
     return {
         "assessment-results": {
             "uuid": u(),
-            "metadata": _metadata(f"Governance Conformance — {report.get('profile','profile')}"),
-            "import-ap": {"href": comp_def_href or "#component-definition"},
+            "metadata": _metadata(f"Governance Conformance — {report.get('profile','profile')}", remarks=remarks),
+            "import-ap": {"href": href},
             "results": [{
                 "uuid": u(),
                 "title": "Architecture governance conformance run",
