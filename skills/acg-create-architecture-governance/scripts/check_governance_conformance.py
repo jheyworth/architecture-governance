@@ -31,6 +31,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -136,12 +138,19 @@ def check_rego(clause: dict, ctx: Context) -> tuple[Verdict, str]:
     try:
         if runner == "conftest":
             proc = _run(["conftest", "test", "--policy", str(policy), inputs], ctx.project_root)
-        else:
-            proc = _run(["opa", "eval", "-d", str(policy), "-i", inputs, "data.deny"], ctx.project_root)
+            return (Verdict.PASS, "policy satisfied") if proc.returncode == 0 \
+                else (Verdict.FAIL, _tail(proc.stdout + proc.stderr))
+        proc = _run(
+            ["opa", "eval", "--fail-defined", "-d", str(policy), "-i", inputs, "data.deny[_]"],
+            ctx.project_root,
+        )
     except Exception as e:  # noqa: BLE001
         return Verdict.ERROR, f"rego run error: {e}"
-    return (Verdict.PASS, "policy satisfied") if proc.returncode == 0 \
-        else (Verdict.FAIL, _tail(proc.stdout + proc.stderr))
+    if proc.returncode == 0:
+        return Verdict.PASS, "policy satisfied"
+    if proc.returncode == 1:
+        return Verdict.FAIL, _tail(proc.stdout + proc.stderr)
+    return Verdict.ERROR, _tail(proc.stdout + proc.stderr)
 
 
 def check_archgate(clause: dict, ctx: Context) -> tuple[Verdict, str]:
@@ -181,6 +190,26 @@ def check_manual_evidence(clause: dict, ctx: Context) -> tuple[Verdict, str]:
     return Verdict.NEEDS_EVIDENCE, f"no reference to {needles} in architecture.md or project files"
 
 
+def _parse_judge_verdict(raw: str) -> Optional[Verdict]:
+    """Parse PASS/WARN/FAIL from JSON ({'verdict': ...}) or a standalone leading/trailing token."""
+    text = (raw or "").strip()
+    if not text:
+        return None
+    if text.startswith("{"):
+        try:
+            v = str(json.loads(text).get("verdict", "")).strip().upper()
+            if v in {"PASS", "WARN", "FAIL"}:
+                return Verdict(v)
+        except (ValueError, AttributeError):
+            pass
+    lines = [ln.strip().upper() for ln in text.splitlines() if ln.strip()]
+    for candidate in (lines[0], lines[-1]):
+        m = re.match(r"^(?:VERDICT\s*:\s*)?(FAIL|WARN|PASS)\b", candidate)
+        if m:
+            return Verdict(m.group(1))
+    return None
+
+
 def check_soft(clause: dict, ctx: Context) -> tuple[Verdict, str]:
     """
     Soft clause with no enforcement rule. If a judge command is configured, delegate
@@ -192,17 +221,15 @@ def check_soft(clause: dict, ctx: Context) -> tuple[Verdict, str]:
     payload = json.dumps({"statement": clause.get("statement", ""),
                           "architecture": ctx.architecture_text[:120_000]})
     try:
-        proc = subprocess.run(ctx.judge_cmd, shell=True, input=payload,
-                              capture_output=True, text=True, timeout=300)
+        argv = shlex.split(ctx.judge_cmd)
+        proc = subprocess.run(argv, input=payload, capture_output=True, text=True, timeout=300)
     except Exception as e:  # noqa: BLE001
         return Verdict.ERROR, f"judge error: {e}"
-    out = proc.stdout.strip().upper()
-    if "FAIL" in out:
-        return Verdict.FAIL, _tail(proc.stdout)
-    if "WARN" in out:
-        return Verdict.WARN, _tail(proc.stdout)
-    if "PASS" in out:
+    verdict = _parse_judge_verdict(proc.stdout)
+    if verdict == Verdict.PASS:
         return Verdict.PASS, "judge: pass"
+    if verdict in (Verdict.WARN, Verdict.FAIL):
+        return verdict, _tail(proc.stdout)
     return Verdict.NEEDS_REVIEW, f"judge returned unparseable verdict: {_tail(proc.stdout)}"
 
 
@@ -266,7 +293,10 @@ def load_exemptions(path: Optional[Path], now: dt.datetime) -> dict[str, dict]:
         exp = ex.get("expires")
         if exp:
             try:
-                if dt.datetime.fromisoformat(exp).replace(tzinfo=dt.timezone.utc) < now:
+                exp_dt = dt.datetime.fromisoformat(exp)
+                if exp_dt.tzinfo is None:
+                    exp_dt = exp_dt.replace(tzinfo=dt.timezone.utc)
+                if exp_dt < now:
                     continue  # expired => not active
             except ValueError:
                 continue
