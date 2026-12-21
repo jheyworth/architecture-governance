@@ -146,10 +146,62 @@ def test_manual_evidence_word_boundaries_and_all_tokens():
         v, _ = c.check_manual_evidence(adr_clause, make_ctx("No mention here."))
         assert v == c.Verdict.PASS
 
+def test_rego_params_injection():
+    pol = pathlib.Path("/tmp/policy.rego")
+    pf = pathlib.Path("/tmp/params.json")
+    assert c._build_rego_cmd("conftest", pol, "plan.json", None) == [
+        "conftest", "test", "--policy", str(pol), "plan.json"
+    ]
+    assert c._build_rego_cmd("conftest", pol, "plan.json", pf) == [
+        "conftest", "test", "--policy", str(pol), "--data", str(pf), "plan.json"
+    ]
+    assert c._build_rego_cmd("opa", pol, "plan.json", pf) == [
+        "opa", "eval", "--fail-defined", "-d", str(pol), "-d", str(pf), "-i", "plan.json", "data.deny[_]"
+    ]
+
+    # Verify check_rego writes {"params": ...} to a temp file and cleans it up
+    captured = {}
+    with tempfile.TemporaryDirectory() as td:
+        root = pathlib.Path(td)
+        (root / "policy").mkdir()
+        (root / "policy" / "data-residency.rego").write_text("package main\n")
+        clause = {
+            "id": "AGC-DATA-001",
+            "enforcement": {
+                "kind": "rego",
+                "check_ref": "policy/data-residency.rego",
+                "params": {"approved_regions": ["eu-west-2", "eu-west-1"]},
+            },
+        }
+        orig_avail, orig_run = c._tool_available, c._run
+        try:
+            c._tool_available = lambda name: name == "opa"
+            def fake_run(cmd, cwd, timeout=300):
+                captured["cmd"] = cmd
+                d_idxs = [i for i, tok in enumerate(cmd) if tok == "-d"]
+                assert len(d_idxs) == 2
+                pfile = pathlib.Path(cmd[d_idxs[1] + 1])
+                captured["params_file"] = pfile
+                captured["params_payload"] = json.loads(pfile.read_text())
+                class P:
+                    returncode = 0
+                    stdout = ""
+                    stderr = ""
+                return P()
+            c._run = fake_run
+            verdict, _ = c.check_rego(clause, c.Context(root, root / "arch.md", "", False, None))
+            assert verdict == c.Verdict.PASS
+            assert captured["params_payload"] == {"params": {"approved_regions": ["eu-west-2", "eu-west-1"]}}
+            assert not captured["params_file"].exists()
+        finally:
+            c._tool_available, c._run = orig_avail, orig_run
+
+
 if __name__ == "__main__":
     test_blocking_rules()
     test_parse_judge_verdict()
     test_load_exemptions_timezone()
     test_exemptions_validation_and_missing_file()
     test_manual_evidence_word_boundaries_and_all_tokens()
+    test_rego_params_injection()
     print("checker tests passed")

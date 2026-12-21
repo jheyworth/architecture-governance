@@ -17,7 +17,7 @@
    - If a team file already exists, MERGE (append arrays) rather than overwrite.
 5. If `{workflow.emit_enforcement_stubs}` is true, for each clause with `enforcement:`:
    - `archunit-ts` -> scaffold `tests/arch/<check_ref>` with a failing-by-default rule and a TODO.
-   - `rego` -> scaffold `policy/<check_ref>` with the parameterised input contract (e.g. `approved_regions`).
+   - `rego` -> scaffold `policy/<check_ref>`. Tailored clause `params` (e.g. `approved_regions`) are passed automatically at check time via `--data`/`-d` and exposed to the policy as `data.params.<name>`.
    - `archgate` -> scaffold the `ARCH-*.md` + `.rules.ts` pair.
    - Tie `blocks_merge: true` clauses to CI exit-1.
 6. List every file written, copied, or merged (script, preflight step, exemptions file if created, TOML binding, and any stubs). Present A/P/C. On C -> `stepsCompleted: [1,2,3,4,5]`, load `references/complete.md`.

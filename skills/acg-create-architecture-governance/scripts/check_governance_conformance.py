@@ -36,6 +36,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import datetime as dt
 from dataclasses import dataclass, field
 from enum import Enum
@@ -127,8 +128,29 @@ def check_dependency_cruiser(clause: dict, ctx: Context) -> tuple[Verdict, str]:
         else (Verdict.FAIL, _tail(proc.stdout + proc.stderr))
 
 
+def _build_rego_cmd(
+    runner: str,
+    policy: Path,
+    inputs: str,
+    params_file: Optional[Path] = None,
+) -> list[str]:
+    """Build conftest or opa eval command, passing tailored params as data.params."""
+    if runner == "conftest":
+        cmd = ["conftest", "test", "--policy", str(policy)]
+        if params_file is not None:
+            cmd += ["--data", str(params_file)]
+        cmd.append(inputs)
+        return cmd
+    cmd = ["opa", "eval", "--fail-defined", "-d", str(policy)]
+    if params_file is not None:
+        cmd += ["-d", str(params_file)]
+    cmd += ["-i", inputs, "data.deny[_]"]
+    return cmd
+
+
 def check_rego(clause: dict, ctx: Context) -> tuple[Verdict, str]:
-    ref = clause.get("enforcement", {}).get("check_ref", "")
+    enf = clause.get("enforcement") or {}
+    ref = enf.get("check_ref", "")
     runner = "conftest" if _tool_available("conftest") else ("opa" if _tool_available("opa") else None)
     if runner is None:
         return Verdict.NEEDS_TOOLING, "neither conftest nor opa found"
@@ -136,18 +158,24 @@ def check_rego(clause: dict, ctx: Context) -> tuple[Verdict, str]:
     if ref and not policy.exists():
         return Verdict.NEEDS_TOOLING, f"policy missing: {ref}"
     # We test the policy against the build/plan inputs the team points it at.
-    inputs = clause.get("enforcement", {}).get("inputs", "plan.json")
+    inputs = enf.get("inputs", "plan.json")
+    params = enf.get("params")
+    params_file: Optional[Path] = None
     try:
-        if runner == "conftest":
-            proc = _run(["conftest", "test", "--policy", str(policy), inputs], ctx.project_root)
-            return (Verdict.PASS, "policy satisfied") if proc.returncode == 0 \
-                else (Verdict.FAIL, _tail(proc.stdout + proc.stderr))
-        proc = _run(
-            ["opa", "eval", "--fail-defined", "-d", str(policy), "-i", inputs, "data.deny[_]"],
-            ctx.project_root,
-        )
+        if isinstance(params, dict) and params:
+            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
+                json.dump({"params": params}, tf)
+                params_file = Path(tf.name)
+        cmd = _build_rego_cmd(runner, policy, inputs, params_file)
+        proc = _run(cmd, ctx.project_root)
     except Exception as e:  # noqa: BLE001
         return Verdict.ERROR, f"rego run error: {e}"
+    finally:
+        if params_file is not None:
+            params_file.unlink(missing_ok=True)
+    if runner == "conftest":
+        return (Verdict.PASS, "policy satisfied") if proc.returncode == 0 \
+            else (Verdict.FAIL, _tail(proc.stdout + proc.stderr))
     if proc.returncode == 0:
         return Verdict.PASS, "policy satisfied"
     if proc.returncode == 1:
