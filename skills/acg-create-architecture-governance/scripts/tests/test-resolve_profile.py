@@ -80,9 +80,41 @@ def test_acg_setup_commands_idempotent():
         assert len(csv_lines) == 4  # header + _meta + acg-setup + acg-create-architecture-governance
 
 
+def test_catalog_pin_warning_and_strict_mode():
+    cat = {"catalog_version": "0.2.0", "clauses": [{"id": "C1", "severity": "must"}]}
+    prof_mismatch = {"profile": {"id": "p", "catalog_version": "0.1.0", "include": ["C1"]}}
+    # Without strict_pin: succeeds (warns on stderr)
+    res = rp.resolve(cat, prof_mismatch, None, strict_pin=False)
+    assert len(res["clauses"]) == 1
+
+    # With strict_pin: raises ValueError
+    raised = False
+    try:
+        rp.resolve(cat, prof_mismatch, None, strict_pin=True)
+    except ValueError as exc:
+        raised = True
+        assert "0.1.0" in str(exc) and "0.2.0" in str(exc)
+    assert raised
+
+    # CLI check with --strict-pin exits non-zero
+    script = pathlib.Path(__file__).resolve().parents[1] / "resolve_profile.py"
+    with tempfile.TemporaryDirectory() as td:
+        p = pathlib.Path(td)
+        (p / "cat.yaml").write_text(yaml.safe_dump(cat))
+        (p / "prof.yaml").write_text(yaml.safe_dump(prof_mismatch))
+        proc = subprocess.run(
+            [sys.executable, str(script), "--catalog", str(p / "cat.yaml"),
+             "--profile", str(p / "prof.yaml"), "--out", str(p / "out.json"), "--strict-pin"],
+            capture_output=True, text=True,
+        )
+        assert proc.returncode == 1
+        assert "0.1.0" in proc.stderr
+
+
 if __name__ == "__main__":
     test_applicable_ai_gate()
     test_use_case_filter()
     test_canonical_module_files_in_sync()
     test_acg_setup_commands_idempotent()
+    test_catalog_pin_warning_and_strict_mode()
     print("resolve_profile tests passed")
