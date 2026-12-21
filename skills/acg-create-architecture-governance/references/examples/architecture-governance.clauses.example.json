@@ -1,25 +1,365 @@
 {
   "profile": "regulated-fs-customer-app",
-  "generatedAt": "2026-05-31T00:00:00+00:00",
-  "catalogVersion": "0.1.0",
+  "generatedAt": "2026-06-01T00:00:00+00:00",
+  "catalogVersion": "0.2.0",
+  "frameworks": [
+    {
+      "id": "FCA-Consumer-Duty",
+      "mandatory": true
+    },
+    {
+      "id": "PRA-SS1/23",
+      "mandatory": true
+    },
+    {
+      "id": "DORA",
+      "mandatory": true
+    },
+    {
+      "id": "UK-GDPR",
+      "mandatory": true
+    },
+    {
+      "id": "EU-AI-Act",
+      "mandatory": false,
+      "applies_when": "ai_in_scope"
+    },
+    {
+      "id": "NCSC-CAF",
+      "mandatory": false
+    }
+  ],
+  "context": {
+    "use_case": "regulated-fs",
+    "default_criticality": "high",
+    "domains": [
+      "customer-facing",
+      "payments",
+      "lending"
+    ],
+    "ai_in_scope": true,
+    "jurisdictions": [
+      "UK",
+      "EU"
+    ]
+  },
   "clauses": [
-    {"id":"AGC-STRUCT-001","title":"Dependency direction","severity":"must",
-     "enforcement":{"kind":"archunit-ts","check_ref":"tests/arch/layered.test.ts","blocks_merge":true}},
-    {"id":"AGC-STRUCT-002","title":"Significant decisions recorded","severity":"must",
-     "derived_from":[{"artifact":"ADR","field":"register"}],
-     "enforcement":{"kind":"manual-evidence","evidence":"ADR exists and referenced"}},
-    {"id":"AGC-SEC-003","title":"Encryption everywhere","severity":"must",
-     "derived_from":[{"artifact":"NFR-SEC-003","field":"encryption"}],
-     "enforcement":{"kind":"rego","check_ref":"policy/encryption-at-rest.rego","blocks_merge":true}},
-    {"id":"AGC-DATA-GDPR-001","title":"DPIA before high-risk processing","severity":"must",
-     "derived_from":[{"artifact":"DPIA","field":"screening"}],
-     "enforcement":{"kind":"manual-evidence","evidence":"DPIA linked"}},
-    {"id":"AGC-COMP-CD-001","title":"Foreseeable-harm by design","severity":"must",
-     "statement":"Customer journeys MUST avoid foreseeable harm and evidence good outcomes.",
-     "enforcement":{"kind":"manual-evidence","evidence":"outcomes mapped + UX sign-off"}},
-    {"id":"AGC-COMP-002","title":"Concentration risk","severity":"must",
-     "statement":"No undue concentration on a single ICT provider for tier-1 without an exit plan."},
-    {"id":"AGC-AI-002","title":"High-risk AI transparency","severity":"may",
-     "statement":"High-risk AI SHOULD provide logging/transparency for Art 13/14."}
+    {
+      "id": "AGC-STRUCT-001",
+      "title": "Dependency direction",
+      "statement": "Inner/domain layers MUST NOT import outer/infrastructure layers; no cyclic dependencies between modules.",
+      "severity": "must",
+      "domain": "structure",
+      "arc42_section": 5,
+      "source": {
+        "framework": "arc42",
+        "ref": "\u00a75 Building Block View",
+        "version": "v9"
+      },
+      "scf_domain": "SEA",
+      "enforcement": {
+        "kind": "archunit-ts",
+        "check_ref": "rules/layered-architecture.ts",
+        "blocks_merge": true
+      }
+    },
+    {
+      "id": "AGC-STRUCT-002",
+      "title": "Significant decisions recorded",
+      "statement": "Every architecturally-significant decision MUST be captured as an ADR (MADR) and linked from the architecture document.",
+      "severity": "must",
+      "domain": "structure",
+      "arc42_section": 9,
+      "source": {
+        "framework": "arc42",
+        "ref": "\u00a79 Architecture Decisions",
+        "version": "v9"
+      },
+      "scf_domain": "GOV",
+      "enforcement": {
+        "kind": "manual-evidence",
+        "evidence": "ADR exists and is referenced in architecture.md",
+        "evidence_tokens": [
+          "ADR"
+        ]
+      }
+    },
+    {
+      "id": "AGC-STRUCT-003",
+      "title": "Quality scenarios are measurable",
+      "statement": "Each quality requirement MUST be a measurable scenario (stimulus, response, measure) \u2014 no unquantified adjectives.",
+      "severity": "should",
+      "domain": "structure",
+      "arc42_section": 10,
+      "source": {
+        "framework": "arc42",
+        "ref": "\u00a710 Quality Requirements",
+        "version": "v9"
+      }
+    },
+    {
+      "id": "AGC-SEC-001",
+      "title": "Authentication standard",
+      "statement": "All identities MUST authenticate via the approved IdP (no bespoke credential stores); MFA MUST be enforced for privileged access.",
+      "severity": "must",
+      "domain": "security",
+      "arc42_section": 8,
+      "source": {
+        "framework": "ISO/IEC 27001",
+        "ref": "A.8 / IAM"
+      },
+      "scf_domain": "IAC",
+      "oscal_control": "NIST-800-53 IA-2"
+    },
+    {
+      "id": "AGC-SEC-003",
+      "title": "Encryption everywhere",
+      "statement": "Data at rest MUST use customer-managed keys; data in transit MUST use TLS 1.2+; no plaintext PII in logs.",
+      "severity": "must",
+      "domain": "security",
+      "arc42_section": 8,
+      "source": {
+        "framework": "ISO/IEC 27001",
+        "ref": "A.8.24 Cryptography"
+      },
+      "scf_domain": "CRY",
+      "enforcement": {
+        "kind": "rego",
+        "check_ref": "policy/encryption-at-rest.rego",
+        "blocks_merge": true
+      },
+      "oscal_control": "NIST-800-53 SC-13"
+    },
+    {
+      "id": "AGC-SEC-004",
+      "title": "Secrets management",
+      "statement": "Secrets MUST be sourced from the approved secrets manager at runtime and MUST NOT appear in source, config, or images.",
+      "severity": "must",
+      "domain": "security",
+      "arc42_section": 8,
+      "source": {
+        "framework": "ISO/IEC 27001",
+        "ref": "A.8.24"
+      },
+      "scf_domain": "CRY",
+      "enforcement": {
+        "kind": "archgate",
+        "check_ref": "ARCH-SEC-004-secrets.rules.ts",
+        "blocks_merge": true
+      }
+    },
+    {
+      "id": "AGC-DATA-001",
+      "title": "Data residency",
+      "statement": "In-scope personal data MUST reside in the approved region(s); processing outside them requires an approved transfer mechanism.",
+      "severity": "must",
+      "domain": "data",
+      "arc42_section": 7,
+      "source": {
+        "framework": "Data sovereignty",
+        "ref": "Residency"
+      },
+      "scf_domain": "DCH",
+      "enforcement": {
+        "kind": "rego",
+        "check_ref": "policy/data-residency.rego",
+        "blocks_merge": true,
+        "params": {
+          "approved_regions": [
+            "eu-west-2",
+            "eu-west-1"
+          ]
+        }
+      },
+      "oscal_control": "ISO-27001 A.5.31"
+    },
+    {
+      "id": "AGC-COMP-GDPR-001",
+      "title": "DPIA before high-risk processing",
+      "statement": "High-risk processing MUST have an approved DPIA before the architecture is baselined.",
+      "severity": "must",
+      "domain": "compliance",
+      "arc42_section": 2,
+      "source": {
+        "framework": "UK/EU GDPR",
+        "ref": "Article 35"
+      },
+      "scf_domain": "PRI",
+      "applicability": {
+        "use_cases": [
+          "regulated-fs",
+          "ai-high-risk"
+        ],
+        "criticality": [
+          "high",
+          "critical"
+        ]
+      }
+    },
+    {
+      "id": "AGC-RES-002",
+      "title": "Recovery objectives defined and tested",
+      "statement": "RTO and RPO MUST be defined per service tier and the DR approach validated; no single-region SPOF for tier-1 services.",
+      "severity": "must",
+      "domain": "resilience",
+      "arc42_section": 7,
+      "source": {
+        "framework": "ISO 22301 / WAF Reliability",
+        "ref": "RTO/RPO"
+      },
+      "scf_domain": "BCD"
+    },
+    {
+      "id": "AGC-OBS-001",
+      "title": "Audit logging",
+      "statement": "Security-relevant and customer-impacting events MUST be logged immutably with defined retention; logs MUST exclude plaintext PII.",
+      "severity": "must",
+      "domain": "observability",
+      "arc42_section": 8,
+      "source": {
+        "framework": "ISO/IEC 27001",
+        "ref": "Logging"
+      },
+      "scf_domain": "MON",
+      "oscal_control": "NIST-800-53 AU-2"
+    },
+    {
+      "id": "AGC-COMP-001",
+      "title": "ICT third-party register",
+      "statement": "Every ICT third-party supporting an in-scope service MUST be in the Register of ICT Arrangements with criticality assessed.",
+      "severity": "must",
+      "domain": "compliance",
+      "arc42_section": 7,
+      "source": {
+        "framework": "DORA",
+        "ref": "Article 28"
+      },
+      "scf_domain": "TPM",
+      "applicability": {
+        "use_cases": [
+          "regulated-fs"
+        ],
+        "criticality": [
+          "high",
+          "critical"
+        ]
+      }
+    },
+    {
+      "id": "AGC-COMP-002",
+      "title": "Concentration risk",
+      "statement": "The architecture MUST avoid undue concentration on a single ICT provider for tier-1 services without a documented exit plan.",
+      "severity": "must",
+      "domain": "compliance",
+      "arc42_section": 4,
+      "source": {
+        "framework": "DORA",
+        "ref": "Article 29"
+      },
+      "scf_domain": "TPM",
+      "applicability": {
+        "use_cases": [
+          "regulated-fs"
+        ],
+        "criticality": [
+          "critical"
+        ]
+      }
+    },
+    {
+      "id": "AGC-COMP-003",
+      "title": "Major-incident reporting readiness",
+      "statement": "The design MUST support detection, classification, and reporting of major ICT incidents within regulatory timelines.",
+      "severity": "must",
+      "domain": "compliance",
+      "arc42_section": 6,
+      "source": {
+        "framework": "DORA",
+        "ref": "Articles 17-23"
+      },
+      "scf_domain": "IRO",
+      "applicability": {
+        "use_cases": [
+          "regulated-fs"
+        ],
+        "criticality": [
+          "high",
+          "critical"
+        ]
+      }
+    },
+    {
+      "id": "AGC-COMP-CD-001",
+      "title": "Foreseeable-harm by design",
+      "statement": "Customer-facing journeys MUST avoid foreseeable harm and evidence good outcomes (no dark patterns, accessible, intelligible).",
+      "severity": "must",
+      "domain": "compliance",
+      "arc42_section": 1,
+      "source": {
+        "framework": "FCA Consumer Duty",
+        "ref": "PRIN 2A"
+      },
+      "scf_domain": "GOV",
+      "applicability": {
+        "use_cases": [
+          "regulated-fs"
+        ],
+        "domains": [
+          "customer-facing"
+        ]
+      }
+    },
+    {
+      "id": "AGC-AI-001",
+      "title": "Model inventory & human oversight",
+      "statement": "Every ML/GenAI component MUST be in the model inventory with an owner, validation record, and human-oversight mechanism for material decisions.",
+      "severity": "must",
+      "domain": "ai",
+      "arc42_section": 5,
+      "source": {
+        "framework": "ISO/IEC 42001",
+        "ref": "AI management system"
+      },
+      "scf_domain": "AAT",
+      "applicability": {
+        "use_cases": [
+          "regulated-fs",
+          "us-banking",
+          "ai-high-risk"
+        ],
+        "criticality": [
+          "high",
+          "critical"
+        ]
+      },
+      "enforcement": {
+        "kind": "manual-evidence",
+        "evidence": "model factsheet + validation ADR",
+        "evidence_tokens": [
+          "factsheet",
+          "ADR"
+        ]
+      }
+    },
+    {
+      "id": "AGC-AI-002",
+      "title": "High-risk AI transparency",
+      "statement": "High-risk AI MUST provide logging, transparency, and explainability sufficient for EU AI Act Articles 13-14.",
+      "severity": "must",
+      "domain": "ai",
+      "arc42_section": 8,
+      "source": {
+        "framework": "EU AI Act",
+        "ref": "Articles 13-14",
+        "version": "2024"
+      },
+      "scf_domain": "AAT",
+      "applicability": {
+        "use_cases": [
+          "regulated-fs",
+          "ai-high-risk"
+        ]
+      }
+    }
   ]
 }

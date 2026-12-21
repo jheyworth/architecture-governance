@@ -39,7 +39,13 @@ def applicable(clause: dict, ctx: dict) -> bool:
     return True
 
 
-def resolve(catalog: dict, profile: dict, overlay: dict | None) -> dict:
+def resolve(
+    catalog: dict,
+    profile: dict,
+    overlay: dict | None,
+    *,
+    generated_at: str | None = None,
+) -> dict:
     by_id = {c["id"]: c for c in catalog.get("clauses", [])}
     prof = profile["profile"]
     ctx = prof.get("context", {})
@@ -74,7 +80,7 @@ def resolve(catalog: dict, profile: dict, overlay: dict | None) -> dict:
 
     return {
         "profile": prof["id"],
-        "generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "generatedAt": generated_at or dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "catalogVersion": catalog.get("catalog_version"),
         "frameworks": prof.get("frameworks", []),
         "context": ctx,
@@ -87,10 +93,15 @@ def main() -> int:
     ap.add_argument("--catalog", required=True)
     ap.add_argument("--profile", required=True)
     ap.add_argument("--overlay")
+    ap.add_argument("--generated-at", help="Fixed ISO-8601 timestamp for reproducible output")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    sidecar = resolve(load_yaml(Path(a.catalog)), load_yaml(Path(a.profile)),
-                      load_yaml(Path(a.overlay)) if a.overlay else None)
+    sidecar = resolve(
+        load_yaml(Path(a.catalog)),
+        load_yaml(Path(a.profile)),
+        load_yaml(Path(a.overlay)) if a.overlay else None,
+        generated_at=a.generated_at,
+    )
     Path(a.out).write_text(json.dumps(sidecar, indent=2))
     print(f"wrote {a.out}: {len(sidecar['clauses'])} clauses "
           f"({sum(1 for c in sidecar['clauses'] if c['severity']=='must')} MUST)")

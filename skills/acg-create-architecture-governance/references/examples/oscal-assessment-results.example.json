@@ -1,9 +1,9 @@
 {
   "assessment-results": {
-    "uuid": "f48424d2-2199-4447-a794-b55f2937ee60",
+    "uuid": "d730c04e-1dcc-4ed3-97a7-aa8ea0241958",
     "metadata": {
       "title": "Governance Conformance \u2014 regulated-fs-customer-app",
-      "last-modified": "2026-05-31T09:48:25+00:00",
+      "last-modified": "2026-12-21T13:42:30+00:00",
       "version": "1.0.0",
       "oscal-version": "1.1.2",
       "roles": [
@@ -11,17 +11,18 @@
           "id": "architect",
           "title": "Architecture Governance Owner"
         }
-      ]
+      ],
+      "remarks": "No OSCAL assessment plan was supplied; import-ap.href is a placeholder."
     },
     "import-ap": {
-      "href": "oscal-component-definition.json"
+      "href": "#assessment-plan-not-provided"
     },
     "results": [
       {
-        "uuid": "0230488f-8c3d-43b5-9680-d5e4010b77e4",
+        "uuid": "689ea1f7-664d-4176-8ada-6a1dc6d597f4",
         "title": "Architecture governance conformance run",
         "description": "12 blocking finding(s). Staleness: none.",
-        "start": "2026-05-31T09:48:25+00:00",
+        "start": "2026-12-21T13:42:30+00:00",
         "reviewed-controls": {
           "control-selections": [
             {
@@ -48,7 +49,7 @@
                   "control-id": "A.5.31"
                 },
                 {
-                  "control-id": "AGC-DATA-GDPR-001"
+                  "control-id": "AGC-COMP-GDPR-001"
                 },
                 {
                   "control-id": "AGC-RES-002"
@@ -69,7 +70,7 @@
                   "control-id": "AGC-COMP-CD-001"
                 },
                 {
-                  "control-id": "Art.14 (human oversight)"
+                  "control-id": "AGC-AI-001"
                 },
                 {
                   "control-id": "AGC-AI-002"
@@ -80,28 +81,40 @@
         },
         "observations": [
           {
-            "uuid": "8d60049e-8d7f-4082-bc24-780df70eb992",
+            "uuid": "b22a1b7d-a3cc-4152-8c86-7e5af99a3f11",
             "title": "AGC-STRUCT-001 \u2014 Dependency direction",
-            "description": "rule file missing: rules/layered-architecture.ts",
+            "description": "waived: Example waiver: greenfield project, layering rule lands in sprint 2 (approver jane.doe@example.com, expires 2028-06-01)",
             "methods": [
               "TEST"
             ],
             "props": [
               {
                 "name": "verdict",
-                "value": "NEEDS-TOOLING"
+                "value": "EXEMPT"
               },
               {
                 "name": "governance-clause",
                 "value": "AGC-STRUCT-001"
+              },
+              {
+                "name": "waived",
+                "value": "true"
+              },
+              {
+                "name": "waiver-approver",
+                "value": "jane.doe@example.com"
+              },
+              {
+                "name": "waiver-expires",
+                "value": "2028-06-01"
               }
             ],
-            "collected": "2026-05-31T09:48:25+00:00"
+            "collected": "2026-12-21T13:42:30+00:00"
           },
           {
-            "uuid": "56e77bbc-34d0-4896-a7a4-074eaa417fed",
+            "uuid": "bc85576c-d53c-4816-b81a-9a5af1bad93e",
             "title": "AGC-STRUCT-002 \u2014 Significant decisions recorded",
-            "description": "evidence reference found: ADR",
+            "description": "evidence references found: ADR",
             "methods": [
               "EXAMINE"
             ],
@@ -115,10 +128,10 @@
                 "value": "AGC-STRUCT-002"
               }
             ],
-            "collected": "2026-05-31T09:48:25+00:00"
+            "collected": "2026-12-21T13:42:30+00:00"
           },
           {
-            "uuid": "0b66e015-a5b5-440f-9e8f-c1525f2e2357",
+            "uuid": "4e894771-0605-45c0-b019-bca45f8df12e",
             "title": "AGC-STRUCT-003 \u2014 Quality scenarios are measurable",
             "description": "soft clause; no judge configured",
             "methods": [
@@ -134,29 +147,29 @@
                 "value": "AGC-STRUCT-003"
               }
             ],
-            "collected": "2026-05-31T09:48:25+00:00"
+            "collected": "2026-12-21T13:42:30+00:00"
           },
           {
-            "uuid": "c8e33c70-c61d-4bb8-9ada-74db250ba9cd",
+            "uuid": "75d39ee6-9af5-46e8-86e7-e173275c67fe",
             "title": "AGC-SEC-001 \u2014 Authentication standard",
-            "description": "evidence reference found: ADR",
+            "description": "soft clause; no judge configured",
             "methods": [
               "EXAMINE"
             ],
             "props": [
               {
                 "name": "verdict",
-                "value": "PASS"
+                "value": "NEEDS-REVIEW"
               },
               {
                 "name": "governance-clause",
                 "value": "AGC-SEC-001"
               }
             ],
-            "collected": "2026-05-31T09:48:25+00:00"
+            "collected": "2026-12-21T13:42:30+00:00"
           },
           {
-            "uuid": "c56e19db-4125-466e-b864-f70c3833f1a8",
+            "uuid": "74ab5462-7d9f-47ed-81bd-2c494ceb39f5",
             "title": "AGC-SEC-003 \u2014 Encryption everywhere",
             "description": "neither conftest nor opa found",
             "methods": [
@@ -172,10 +185,10 @@
                 "value": "AGC-SEC-003"
               }
             ],
-            "collected": "2026-05-31T09:48:25+00:00"
+            "collected": "2026-12-21T13:42:30+00:00"
           },
           {
-            "uuid": "dd8ab04d-5d84-400f-a9f2-d0d65b1b62ba",
+            "uuid": "451aba1f-df20-4616-b5a8-c6c2c46b4fce",
             "title": "AGC-SEC-004 \u2014 Secrets management",
             "description": "archgate CLI not found",
             "methods": [
@@ -191,10 +204,10 @@
                 "value": "AGC-SEC-004"
               }
             ],
-            "collected": "2026-05-31T09:48:25+00:00"
+            "collected": "2026-12-21T13:42:30+00:00"
           },
           {
-            "uuid": "53044feb-e381-48e8-9d8a-2124a8f92ca5",
+            "uuid": "89593f25-d2ac-40bd-bbf4-dd96d26395d4",
             "title": "AGC-DATA-001 \u2014 Data residency",
             "description": "neither conftest nor opa found",
             "methods": [
@@ -210,29 +223,29 @@
                 "value": "AGC-DATA-001"
               }
             ],
-            "collected": "2026-05-31T09:48:25+00:00"
+            "collected": "2026-12-21T13:42:30+00:00"
           },
           {
-            "uuid": "56497719-2be5-4f43-8f3e-f2df7558b5a1",
-            "title": "AGC-DATA-GDPR-001 \u2014 DPIA before high-risk processing",
-            "description": "no reference to ['ARC-001-DPIA'] in architecture.md or project files",
+            "uuid": "597faa38-0d1c-48c6-aa71-942a86573f19",
+            "title": "AGC-COMP-GDPR-001 \u2014 DPIA before high-risk processing",
+            "description": "soft clause; no judge configured",
             "methods": [
               "EXAMINE"
             ],
             "props": [
               {
                 "name": "verdict",
-                "value": "NEEDS-EVIDENCE"
+                "value": "NEEDS-REVIEW"
               },
               {
                 "name": "governance-clause",
-                "value": "AGC-DATA-GDPR-001"
+                "value": "AGC-COMP-GDPR-001"
               }
             ],
-            "collected": "2026-05-31T09:48:25+00:00"
+            "collected": "2026-12-21T13:42:30+00:00"
           },
           {
-            "uuid": "e2936a9e-0113-4048-a00d-dec935d6f8da",
+            "uuid": "2ea4e132-1245-4e54-a1ec-f329dda78043",
             "title": "AGC-RES-002 \u2014 Recovery objectives defined and tested",
             "description": "soft clause; no judge configured",
             "methods": [
@@ -248,10 +261,10 @@
                 "value": "AGC-RES-002"
               }
             ],
-            "collected": "2026-05-31T09:48:25+00:00"
+            "collected": "2026-12-21T13:42:30+00:00"
           },
           {
-            "uuid": "8872c292-0e93-42d9-a785-325815d034e7",
+            "uuid": "210d6111-c005-4823-86fd-ad0248fb934b",
             "title": "AGC-OBS-001 \u2014 Audit logging",
             "description": "soft clause; no judge configured",
             "methods": [
@@ -267,29 +280,29 @@
                 "value": "AGC-OBS-001"
               }
             ],
-            "collected": "2026-05-31T09:48:25+00:00"
+            "collected": "2026-12-21T13:42:30+00:00"
           },
           {
-            "uuid": "b39c5c20-87ac-492b-aaec-ab78425d3349",
+            "uuid": "b02175d5-3f8d-4707-b310-fb8d18499d5b",
             "title": "AGC-COMP-001 \u2014 ICT third-party register",
-            "description": "no reference to ['ARC-001-DORA'] in architecture.md or project files",
+            "description": "soft clause; no judge configured",
             "methods": [
               "EXAMINE"
             ],
             "props": [
               {
                 "name": "verdict",
-                "value": "NEEDS-EVIDENCE"
+                "value": "NEEDS-REVIEW"
               },
               {
                 "name": "governance-clause",
                 "value": "AGC-COMP-001"
               }
             ],
-            "collected": "2026-05-31T09:48:25+00:00"
+            "collected": "2026-12-21T13:42:30+00:00"
           },
           {
-            "uuid": "6a7ceb9f-634b-418f-b544-6e4f40cc2e41",
+            "uuid": "661303a2-65a3-47e4-968c-eccc92257c7b",
             "title": "AGC-COMP-002 \u2014 Concentration risk",
             "description": "soft clause; no judge configured",
             "methods": [
@@ -305,10 +318,10 @@
                 "value": "AGC-COMP-002"
               }
             ],
-            "collected": "2026-05-31T09:48:25+00:00"
+            "collected": "2026-12-21T13:42:30+00:00"
           },
           {
-            "uuid": "8166fbc5-6d84-404d-a06a-b268727758b7",
+            "uuid": "3361af43-db29-4ece-b879-531ea46b2157",
             "title": "AGC-COMP-003 \u2014 Major-incident reporting readiness",
             "description": "soft clause; no judge configured",
             "methods": [
@@ -324,12 +337,12 @@
                 "value": "AGC-COMP-003"
               }
             ],
-            "collected": "2026-05-31T09:48:25+00:00"
+            "collected": "2026-12-21T13:42:30+00:00"
           },
           {
-            "uuid": "86e4605e-7ca8-41a6-aa01-e528167d3f0f",
+            "uuid": "69e5f059-a432-4e94-b117-fb8c495bac0c",
             "title": "AGC-COMP-CD-001 \u2014 Foreseeable-harm by design",
-            "description": "no evidence anchor declared; manual review required",
+            "description": "soft clause; no judge configured",
             "methods": [
               "EXAMINE"
             ],
@@ -343,12 +356,12 @@
                 "value": "AGC-COMP-CD-001"
               }
             ],
-            "collected": "2026-05-31T09:48:25+00:00"
+            "collected": "2026-12-21T13:42:30+00:00"
           },
           {
-            "uuid": "f97bdffc-03c6-457d-b106-bbdba24c860f",
+            "uuid": "a5d4145f-ef4e-4431-b7d8-12267cc0ad9b",
             "title": "AGC-AI-001 \u2014 Model inventory & human oversight",
-            "description": "evidence reference found: ADR",
+            "description": "evidence references found: factsheet, ADR",
             "methods": [
               "EXAMINE"
             ],
@@ -362,10 +375,10 @@
                 "value": "AGC-AI-001"
               }
             ],
-            "collected": "2026-05-31T09:48:25+00:00"
+            "collected": "2026-12-21T13:42:30+00:00"
           },
           {
-            "uuid": "88a59426-5667-42d3-bc39-25b55dcb0520",
+            "uuid": "87d1a9ce-26b9-465d-8c28-3af12762762b",
             "title": "AGC-AI-002 \u2014 High-risk AI transparency",
             "description": "soft clause; no judge configured",
             "methods": [
@@ -381,30 +394,30 @@
                 "value": "AGC-AI-002"
               }
             ],
-            "collected": "2026-05-31T09:48:25+00:00"
+            "collected": "2026-12-21T13:42:30+00:00"
           }
         ],
         "findings": [
           {
-            "uuid": "9fa5de06-bba5-4b8a-9e22-dbfd367fe286",
+            "uuid": "5686ed43-f389-490a-b05a-01a9e3c90d85",
             "title": "AGC-STRUCT-001 not-satisfied",
-            "description": "Clause AGC-STRUCT-001 (MUST) verdict NEEDS-TOOLING.",
+            "description": "Clause AGC-STRUCT-001 (MUST) verdict EXEMPT.",
             "target": {
               "type": "objective-id",
               "target-id": "AGC-STRUCT-001",
               "status": {
                 "state": "not-satisfied",
-                "reason": "NEEDS-TOOLING"
+                "reason": "waived"
               }
             },
             "related-observations": [
               {
-                "observation-uuid": "8d60049e-8d7f-4082-bc24-780df70eb992"
+                "observation-uuid": "b22a1b7d-a3cc-4152-8c86-7e5af99a3f11"
               }
             ]
           },
           {
-            "uuid": "4772455a-5f9a-4aba-a35d-1b3e43563ead",
+            "uuid": "3e65b344-d87d-45d3-964b-fbfe0309715d",
             "title": "AGC-STRUCT-002 satisfied",
             "description": "Clause AGC-STRUCT-002 (MUST) verdict PASS.",
             "target": {
@@ -417,12 +430,12 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "56e77bbc-34d0-4896-a7a4-074eaa417fed"
+                "observation-uuid": "bc85576c-d53c-4816-b81a-9a5af1bad93e"
               }
             ]
           },
           {
-            "uuid": "9165dd49-235a-4c2d-bd91-4b8e1d227fe3",
+            "uuid": "75b334d0-7bd5-4f90-8bec-9829ee48b2f7",
             "title": "AGC-STRUCT-003 not-satisfied",
             "description": "Clause AGC-STRUCT-003 (SHOULD) verdict NEEDS-REVIEW.",
             "target": {
@@ -435,30 +448,30 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "0b66e015-a5b5-440f-9e8f-c1525f2e2357"
+                "observation-uuid": "4e894771-0605-45c0-b019-bca45f8df12e"
               }
             ]
           },
           {
-            "uuid": "d9f911a6-2635-419a-941e-b368e01449d8",
-            "title": "AGC-SEC-001 satisfied",
-            "description": "Clause AGC-SEC-001 (MUST) verdict PASS.",
+            "uuid": "89d71041-613c-4f31-92a6-ab0d1c4f91cc",
+            "title": "AGC-SEC-001 not-satisfied",
+            "description": "Clause AGC-SEC-001 (MUST) verdict NEEDS-REVIEW.",
             "target": {
               "type": "objective-id",
               "target-id": "ia-2",
               "status": {
-                "state": "satisfied",
-                "reason": "PASS"
+                "state": "not-satisfied",
+                "reason": "NEEDS-REVIEW"
               }
             },
             "related-observations": [
               {
-                "observation-uuid": "c8e33c70-c61d-4bb8-9ada-74db250ba9cd"
+                "observation-uuid": "75d39ee6-9af5-46e8-86e7-e173275c67fe"
               }
             ]
           },
           {
-            "uuid": "800aed30-74ac-4a44-91ae-bbd8c513547c",
+            "uuid": "0ac0998f-d06a-416a-accd-e48e25f6de85",
             "title": "AGC-SEC-003 not-satisfied",
             "description": "Clause AGC-SEC-003 (MUST) verdict NEEDS-TOOLING.",
             "target": {
@@ -471,12 +484,12 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "c56e19db-4125-466e-b864-f70c3833f1a8"
+                "observation-uuid": "74ab5462-7d9f-47ed-81bd-2c494ceb39f5"
               }
             ]
           },
           {
-            "uuid": "30b4e23f-5d5a-4f88-9460-00349bb5f0de",
+            "uuid": "711fcc99-1c92-4d1b-9dd6-5d9aa5a95eea",
             "title": "AGC-SEC-004 not-satisfied",
             "description": "Clause AGC-SEC-004 (MUST) verdict NEEDS-TOOLING.",
             "target": {
@@ -489,12 +502,12 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "dd8ab04d-5d84-400f-a9f2-d0d65b1b62ba"
+                "observation-uuid": "451aba1f-df20-4616-b5a8-c6c2c46b4fce"
               }
             ]
           },
           {
-            "uuid": "85ad4350-a6c0-4f37-ae45-d9c7716610c9",
+            "uuid": "735d490d-9a76-4140-844b-adbe8ca13473",
             "title": "AGC-DATA-001 not-satisfied",
             "description": "Clause AGC-DATA-001 (MUST) verdict NEEDS-TOOLING.",
             "target": {
@@ -507,30 +520,30 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "53044feb-e381-48e8-9d8a-2124a8f92ca5"
+                "observation-uuid": "89593f25-d2ac-40bd-bbf4-dd96d26395d4"
               }
             ]
           },
           {
-            "uuid": "b8322076-e5ae-4905-9e3c-772610535b24",
-            "title": "AGC-DATA-GDPR-001 not-satisfied",
-            "description": "Clause AGC-DATA-GDPR-001 (MUST) verdict NEEDS-EVIDENCE.",
+            "uuid": "eee9a013-818f-45f9-80f4-a86dc4c7fde9",
+            "title": "AGC-COMP-GDPR-001 not-satisfied",
+            "description": "Clause AGC-COMP-GDPR-001 (MUST) verdict NEEDS-REVIEW.",
             "target": {
               "type": "objective-id",
-              "target-id": "AGC-DATA-GDPR-001",
+              "target-id": "AGC-COMP-GDPR-001",
               "status": {
                 "state": "not-satisfied",
-                "reason": "NEEDS-EVIDENCE"
+                "reason": "NEEDS-REVIEW"
               }
             },
             "related-observations": [
               {
-                "observation-uuid": "56497719-2be5-4f43-8f3e-f2df7558b5a1"
+                "observation-uuid": "597faa38-0d1c-48c6-aa71-942a86573f19"
               }
             ]
           },
           {
-            "uuid": "055cb7ec-b3f9-4a0e-b346-1151c5fd4419",
+            "uuid": "df51a912-ad80-4453-b4e3-01052dcf613c",
             "title": "AGC-RES-002 not-satisfied",
             "description": "Clause AGC-RES-002 (MUST) verdict NEEDS-REVIEW.",
             "target": {
@@ -543,12 +556,12 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "e2936a9e-0113-4048-a00d-dec935d6f8da"
+                "observation-uuid": "2ea4e132-1245-4e54-a1ec-f329dda78043"
               }
             ]
           },
           {
-            "uuid": "3795840f-d90b-4df5-ad25-586dc5408f4f",
+            "uuid": "0ef35067-785e-409b-8020-8b73a4cf37aa",
             "title": "AGC-OBS-001 not-satisfied",
             "description": "Clause AGC-OBS-001 (MUST) verdict NEEDS-REVIEW.",
             "target": {
@@ -561,30 +574,30 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "8872c292-0e93-42d9-a785-325815d034e7"
+                "observation-uuid": "210d6111-c005-4823-86fd-ad0248fb934b"
               }
             ]
           },
           {
-            "uuid": "62aa54ec-9deb-4bbe-be08-f07f344dc99e",
+            "uuid": "44efb662-5559-4d62-be67-fc89b6370e40",
             "title": "AGC-COMP-001 not-satisfied",
-            "description": "Clause AGC-COMP-001 (MUST) verdict NEEDS-EVIDENCE.",
+            "description": "Clause AGC-COMP-001 (MUST) verdict NEEDS-REVIEW.",
             "target": {
               "type": "objective-id",
               "target-id": "AGC-COMP-001",
               "status": {
                 "state": "not-satisfied",
-                "reason": "NEEDS-EVIDENCE"
+                "reason": "NEEDS-REVIEW"
               }
             },
             "related-observations": [
               {
-                "observation-uuid": "b39c5c20-87ac-492b-aaec-ab78425d3349"
+                "observation-uuid": "b02175d5-3f8d-4707-b310-fb8d18499d5b"
               }
             ]
           },
           {
-            "uuid": "a3636fe5-2934-4e31-a250-24a33804f8f8",
+            "uuid": "f756fc12-57b4-4e14-b73f-877e2fbc156b",
             "title": "AGC-COMP-002 not-satisfied",
             "description": "Clause AGC-COMP-002 (MUST) verdict NEEDS-REVIEW.",
             "target": {
@@ -597,12 +610,12 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "6a7ceb9f-634b-418f-b544-6e4f40cc2e41"
+                "observation-uuid": "661303a2-65a3-47e4-968c-eccc92257c7b"
               }
             ]
           },
           {
-            "uuid": "6483b130-fdb2-4116-8a67-c49d78e829cd",
+            "uuid": "314c1a8d-5341-4a06-9c98-b4c400b99b15",
             "title": "AGC-COMP-003 not-satisfied",
             "description": "Clause AGC-COMP-003 (MUST) verdict NEEDS-REVIEW.",
             "target": {
@@ -615,12 +628,12 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "8166fbc5-6d84-404d-a06a-b268727758b7"
+                "observation-uuid": "3361af43-db29-4ece-b879-531ea46b2157"
               }
             ]
           },
           {
-            "uuid": "8ae162ef-38b7-4041-b684-78f0e42435a5",
+            "uuid": "e96648fb-13ad-4323-9569-ab840347f5d9",
             "title": "AGC-COMP-CD-001 not-satisfied",
             "description": "Clause AGC-COMP-CD-001 (MUST) verdict NEEDS-REVIEW.",
             "target": {
@@ -633,17 +646,17 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "86e4605e-7ca8-41a6-aa01-e528167d3f0f"
+                "observation-uuid": "69e5f059-a432-4e94-b117-fb8c495bac0c"
               }
             ]
           },
           {
-            "uuid": "6797b91b-0e68-43a5-87c3-d799b2ee752c",
+            "uuid": "a3d653ed-b6a4-47d3-b146-079564026941",
             "title": "AGC-AI-001 satisfied",
             "description": "Clause AGC-AI-001 (MUST) verdict PASS.",
             "target": {
               "type": "objective-id",
-              "target-id": "Art.14 (human oversight)",
+              "target-id": "AGC-AI-001",
               "status": {
                 "state": "satisfied",
                 "reason": "PASS"
@@ -651,12 +664,12 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "f97bdffc-03c6-457d-b106-bbdba24c860f"
+                "observation-uuid": "a5d4145f-ef4e-4431-b7d8-12267cc0ad9b"
               }
             ]
           },
           {
-            "uuid": "028590d6-1f99-427d-96dc-54597db5ec59",
+            "uuid": "721799d2-794c-4f1e-9da2-2c53dfbcf53a",
             "title": "AGC-AI-002 not-satisfied",
             "description": "Clause AGC-AI-002 (MUST) verdict NEEDS-REVIEW.",
             "target": {
@@ -669,7 +682,7 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "88a59426-5667-42d3-bc39-25b55dcb0520"
+                "observation-uuid": "87d1a9ce-26b9-465d-8c28-3af12762762b"
               }
             ]
           }
