@@ -25,7 +25,7 @@ This skill runs before bmad-create-architecture. It does not generate architectu
 1. Resolve the workflow block: run `python3 {project-root}/_bmad/scripts/resolve_customization.py --skill {skill-root} --key workflow`. If it fails, merge `customize.toml`, then `{project-root}/_bmad/custom/{skill-name}.toml`, then `{project-root}/_bmad/custom/{skill-name}.user.toml` (scalars override, arrays append, arrays-of-tables keyed by `id` replace/append).
 2. Execute `{workflow.activation_steps_prepend}` in order.
 3. Load `{workflow.persistent_facts}`.
-4. Load config from `{project-root}/_bmad/bmm/config.yaml`. Communicate in `{communication_language}`; write documents in `{document_output_language}`; write outputs under `{planning_artifacts}`.
+4. Load config in order: `{project-root}/_bmad/config.yaml` (shared core settings and the `acg` section), then `{project-root}/_bmad/config.user.yaml` (personal settings such as `user_name` and `communication_language`), then `{project-root}/_bmad/bmm/config.yaml` only if it exists (for `planning_artifacts` and BMM values). If `planning_artifacts` is still unresolved, fall back to `{project-root}/_bmad-output/planning-artifacts` and tell the user. Communicate in `{communication_language}`; write documents in `{document_output_language}`; write outputs under `{planning_artifacts}`.
 5. Greet the user by `{user_name}`, then load `references/init.md`.
 
 ## Stages

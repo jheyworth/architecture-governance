@@ -64,7 +64,5 @@ Validate with `oscal-cli` or `compliance-trestle` before audit use.
 
 ## What's deliberately left as next steps
 
-- `preflight-governance-ack.md` (generated pre-flight step) — one-paragraph stub to add.
-- `check_governance_conformance.py` — the conformance auditor (deterministic clauses by rule, soft
-  clauses by LLM-judgement). Could wrap ArchUnitTS/OPA, or adopt Archgate as the runtime.
-- Profiles for uk-public-sector and internal-tool to prove the bundle model generalises.
+- Additional scenario profiles (e.g. `uk-public-sector`, `internal-tool`) using the same catalog and profile schema.
+- Wiring `enforcement_runtime` directly into automated stub generation.

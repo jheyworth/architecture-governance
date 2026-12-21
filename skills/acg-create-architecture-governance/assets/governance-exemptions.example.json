@@ -1,3 +1,7 @@
 {
-  "AGC-STRUCT-001": {"reason":"greenfield; layering rule lands sprint 2","approver":"J.Eveland","expires":"2026-09-01"}
+  "AGC-STRUCT-001": {
+    "reason": "Example waiver: greenfield project, layering rule lands in sprint 2",
+    "approver": "jane.doe@example.com",
+    "expires": "2028-06-01"
+  }
 }

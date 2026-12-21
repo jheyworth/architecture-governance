@@ -29,6 +29,7 @@ and treated as optional: missing tooling => NEEDS-TOOLING, not a crash, not a pa
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -36,6 +37,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import datetime as dt
 from dataclasses import dataclass, field
 from enum import Enum
@@ -72,6 +74,8 @@ class ClauseResult:
     verdict: Verdict
     detail: str = ""
     blocking: bool = False
+    approver: Optional[str] = None
+    expires: Optional[str] = None
 
 
 @dataclass
@@ -125,8 +129,29 @@ def check_dependency_cruiser(clause: dict, ctx: Context) -> tuple[Verdict, str]:
         else (Verdict.FAIL, _tail(proc.stdout + proc.stderr))
 
 
+def _build_rego_cmd(
+    runner: str,
+    policy: Path,
+    inputs: str,
+    params_file: Optional[Path] = None,
+) -> list[str]:
+    """Build conftest or opa eval command, passing tailored params as data.params."""
+    if runner == "conftest":
+        cmd = ["conftest", "test", "--policy", str(policy)]
+        if params_file is not None:
+            cmd += ["--data", str(params_file)]
+        cmd.append(inputs)
+        return cmd
+    cmd = ["opa", "eval", "--fail-defined", "-d", str(policy)]
+    if params_file is not None:
+        cmd += ["-d", str(params_file)]
+    cmd += ["-i", inputs, "data.deny[_]"]
+    return cmd
+
+
 def check_rego(clause: dict, ctx: Context) -> tuple[Verdict, str]:
-    ref = clause.get("enforcement", {}).get("check_ref", "")
+    enf = clause.get("enforcement") or {}
+    ref = enf.get("check_ref", "")
     runner = "conftest" if _tool_available("conftest") else ("opa" if _tool_available("opa") else None)
     if runner is None:
         return Verdict.NEEDS_TOOLING, "neither conftest nor opa found"
@@ -134,18 +159,24 @@ def check_rego(clause: dict, ctx: Context) -> tuple[Verdict, str]:
     if ref and not policy.exists():
         return Verdict.NEEDS_TOOLING, f"policy missing: {ref}"
     # We test the policy against the build/plan inputs the team points it at.
-    inputs = clause.get("enforcement", {}).get("inputs", "plan.json")
+    inputs = enf.get("inputs", "plan.json")
+    params = enf.get("params")
+    params_file: Optional[Path] = None
     try:
-        if runner == "conftest":
-            proc = _run(["conftest", "test", "--policy", str(policy), inputs], ctx.project_root)
-            return (Verdict.PASS, "policy satisfied") if proc.returncode == 0 \
-                else (Verdict.FAIL, _tail(proc.stdout + proc.stderr))
-        proc = _run(
-            ["opa", "eval", "--fail-defined", "-d", str(policy), "-i", inputs, "data.deny[_]"],
-            ctx.project_root,
-        )
+        if isinstance(params, dict) and params:
+            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
+                json.dump({"params": params}, tf)
+                params_file = Path(tf.name)
+        cmd = _build_rego_cmd(runner, policy, inputs, params_file)
+        proc = _run(cmd, ctx.project_root)
     except Exception as e:  # noqa: BLE001
         return Verdict.ERROR, f"rego run error: {e}"
+    finally:
+        if params_file is not None:
+            params_file.unlink(missing_ok=True)
+    if runner == "conftest":
+        return (Verdict.PASS, "policy satisfied") if proc.returncode == 0 \
+            else (Verdict.FAIL, _tail(proc.stdout + proc.stderr))
     if proc.returncode == 0:
         return Verdict.PASS, "policy satisfied"
     if proc.returncode == 1:
@@ -164,30 +195,78 @@ def check_archgate(clause: dict, ctx: Context) -> tuple[Verdict, str]:
         else (Verdict.FAIL, _tail(proc.stdout))
 
 
+_SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv"}
+
+
+def _token_matches(token: str, text: str) -> bool:
+    """Whole-word, case-insensitive match: 'ADR' matches 'ADR-001', never 'address'."""
+    if not token or not text:
+        return False
+    return re.search(rf"(?<![A-Za-z0-9]){re.escape(token)}(?![A-Za-z0-9])", text, re.I) is not None
+
+
+def _iter_project_files(project_root: Path):
+    """Walk project_root while skipping VCS, dependency, and cache directories."""
+    if not project_root.exists():
+        return
+    for dirpath, dirnames, filenames in os.walk(project_root):
+        dirnames[:] = [d for d in dirnames if d not in _SKIP_DIRS]
+        base = Path(dirpath)
+        for fname in filenames:
+            yield base / fname
+
+
 def check_manual_evidence(clause: dict, ctx: Context) -> tuple[Verdict, str]:
     """
-    Cannot mechanically verify the control, but CAN verify the evidence exists and
-    is linked. We look for the named ArcKit artifact ids / evidence keywords in the
-    architecture text or as files under the project. Found => PASS (evidence present);
-    absent => NEEDS-EVIDENCE.
+    Cannot mechanically verify the control, but CAN verify required evidence tokens
+    exist and are linked. Prefers explicit enforcement.evidence_tokens; falls back
+    to derived_from artifact ids and uppercase tokens in enforcement.evidence.
+    All tokens must match as whole words in architecture text or project file names.
     """
-    needles: list[str] = []
-    for d in clause.get("derived_from", []):
-        if d.get("artifact"):
-            needles.append(d["artifact"])
-    ev = clause.get("enforcement", {}).get("evidence", "")
-    # Pull obvious artifact tokens out of the evidence sentence (e.g. DPIA, ADR, factsheet).
-    needles += [w for w in ev.replace(",", " ").split() if w.isupper() and len(w) >= 3]
-    if not needles:
+    enf = clause.get("enforcement") or {}
+    raw_tokens = enf.get("evidence_tokens")
+    tokens: list[str] = []
+    if isinstance(raw_tokens, list) and raw_tokens:
+        tokens = [str(t).strip() for t in raw_tokens if str(t).strip()]
+    else:
+        for d in clause.get("derived_from", []):
+            if d.get("artifact"):
+                tokens.append(str(d["artifact"]).strip())
+        ev = enf.get("evidence", "")
+        for word in re.findall(r"[A-Za-z0-9-]+", ev):
+            if word.isupper() and len(word) >= 3 and any(ch.isalpha() for ch in word):
+                tokens.append(word)
+    # Deduplicate preserving order (case-insensitive)
+    deduped: list[str] = []
+    seen_lower: set[str] = set()
+    for tok in tokens:
+        key = tok.lower()
+        if key not in seen_lower:
+            seen_lower.add(key)
+            deduped.append(tok)
+    if not deduped:
         return Verdict.NEEDS_REVIEW, "no evidence anchor declared; manual review required"
-    hit = next((n for n in needles if n.lower() in ctx.architecture_text.lower()), None)
-    if hit:
-        return Verdict.PASS, f"evidence reference found: {hit}"
-    # Secondary: any matching file under project root.
-    for n in needles:
-        if list(ctx.project_root.rglob(f"*{n}*")):
-            return Verdict.PASS, f"evidence artifact present: {n}"
-    return Verdict.NEEDS_EVIDENCE, f"no reference to {needles} in architecture.md or project files"
+
+    project_files: Optional[list[Path]] = None
+    found: list[str] = []
+    missing: list[str] = []
+    for tok in deduped:
+        if _token_matches(tok, ctx.architecture_text):
+            found.append(tok)
+            continue
+        if project_files is None:
+            project_files = list(_iter_project_files(ctx.project_root))
+        if any(_token_matches(tok, f.name) for f in project_files):
+            found.append(f"{tok} (file)")
+        else:
+            missing.append(tok)
+
+    if not missing:
+        return Verdict.PASS, f"evidence references found: {', '.join(found)}"
+    detail = f"missing required evidence: {', '.join(missing)}"
+    if found:
+        detail += f" (found: {', '.join(found)})"
+    return Verdict.NEEDS_EVIDENCE, detail
 
 
 def _parse_judge_verdict(raw: str) -> Optional[Verdict]:
@@ -252,29 +331,56 @@ def _tail(text: str, n: int = 280) -> str:
 # --------------------------------------------------------------------------- #
 
 def staleness_failures(manifest: dict, ctx: Context) -> list[str]:
-    """Return human-readable staleness problems. A source artifact newer than the
-    contract's generatedAt means the contract may no longer reflect its sources."""
+    """Return human-readable staleness problems for clauses declaring derived_from.
+
+    When a derived_from entry provides a sha256 digest, compare content hashes
+    (safe across fresh CI checkouts). Fall back to file mtime vs generatedAt
+    only when no sha256 is recorded.
+    """
     problems: list[str] = []
     gen = manifest.get("generatedAt")
-    if not gen:
+    gen_dt: Optional[dt.datetime] = None
+    if gen:
+        try:
+            gen_dt = dt.datetime.fromisoformat(gen)
+            if gen_dt.tzinfo is None:
+                gen_dt = gen_dt.replace(tzinfo=dt.timezone.utc)
+        except ValueError:
+            return [f"unparseable generatedAt: {gen}"]
+    else:
         return ["contract has no generatedAt; cannot assess staleness"]
-    try:
-        gen_dt = dt.datetime.fromisoformat(gen)
-        if gen_dt.tzinfo is None:
-            gen_dt = gen_dt.replace(tzinfo=dt.timezone.utc)
-    except ValueError:
-        return [f"unparseable generatedAt: {gen}"]
-    seen: set[str] = set()
+
+    project_files: Optional[list[Path]] = None
+    seen: set[tuple[str, str]] = set()
     for clause in manifest.get("clauses", []):
         for d in clause.get("derived_from", []):
-            art = d.get("artifact")
-            if not art or art in seen:
+            art = str(d.get("artifact") or "").strip()
+            expected_sha = str(d.get("sha256") or "").strip().lower()
+            if not art or (art, expected_sha) in seen:
                 continue
-            seen.add(art)
-            for f in ctx.project_root.rglob(f"*{art}*"):
-                mtime = dt.datetime.fromtimestamp(f.stat().st_mtime, dt.timezone.utc)
-                if mtime > gen_dt:
-                    problems.append(f"{art} ({f.name}) modified {mtime.date()} > contract {gen_dt.date()}")
+            seen.add((art, expected_sha))
+
+            direct = ctx.project_root / art
+            if direct.is_file():
+                matches = [direct]
+            else:
+                if project_files is None:
+                    project_files = list(_iter_project_files(ctx.project_root))
+                matches = [f for f in project_files if _token_matches(art, f.name)]
+
+            for f in matches:
+                if expected_sha:
+                    actual_sha = hashlib.sha256(f.read_bytes()).hexdigest()
+                    if actual_sha != expected_sha:
+                        problems.append(
+                            f"{art} ({f.name}) sha256 changed ({actual_sha[:12]} != {expected_sha[:12]})"
+                        )
+                else:
+                    mtime = dt.datetime.fromtimestamp(f.stat().st_mtime, dt.timezone.utc)
+                    if mtime > gen_dt:
+                        problems.append(
+                            f"{art} ({f.name}) modified {mtime.date()} > contract {gen_dt.date()}"
+                        )
     return problems
 
 
@@ -282,26 +388,56 @@ def staleness_failures(manifest: dict, ctx: Context) -> list[str]:
 # Exemptions
 # --------------------------------------------------------------------------- #
 
-def load_exemptions(path: Optional[Path], now: dt.datetime) -> dict[str, dict]:
-    """JSON: { "AGC-SEC-004": {"reason": "...", "approver": "...", "expires": "2026-09-01"} }.
-    Expired exemptions are ignored (and reported)."""
-    if not path or not path.exists():
-        return {}
+def load_exemptions(
+    path: Optional[Path],
+    now: dt.datetime,
+    *,
+    known_ids: Optional[set[str]] = None,
+) -> tuple[dict[str, dict], list[str]]:
+    """Load exemptions JSON: { "AGC-SEC-004": {"reason": "...", "approver": "...", "expires": "2028-06-01"} }.
+
+    Returns (active, warnings). Missing file raises FileNotFoundError so callers can exit 2.
+    Every exemption requires reason, approver, and a valid future expires date.
+    """
+    if path is None:
+        return {}, []
+    if not path.exists():
+        raise FileNotFoundError(f"exemptions file not found: {path}")
     data = json.loads(path.read_text())
+    if not isinstance(data, dict):
+        raise ValueError(f"exemptions file must contain a JSON object: {path}")
+
     active: dict[str, dict] = {}
+    warnings: list[str] = []
     for cid, ex in data.items():
+        if known_ids is not None and cid not in known_ids:
+            warnings.append(f"exemption for unknown clause {cid} (not in contract)")
+            continue
+        if not isinstance(ex, dict):
+            warnings.append(f"exemption for {cid} is not a JSON object and was ignored")
+            continue
+        missing_meta = [k for k in ("reason", "approver") if not str(ex.get(k) or "").strip()]
+        if missing_meta:
+            warnings.append(
+                f"exemption for {cid} missing required {', '.join(missing_meta)} and was ignored"
+            )
+            continue
         exp = ex.get("expires")
-        if exp:
-            try:
-                exp_dt = dt.datetime.fromisoformat(exp)
-                if exp_dt.tzinfo is None:
-                    exp_dt = exp_dt.replace(tzinfo=dt.timezone.utc)
-                if exp_dt < now:
-                    continue  # expired => not active
-            except ValueError:
-                continue
+        if not exp or not isinstance(exp, str) or not exp.strip():
+            warnings.append(f"exemption for {cid} missing required expires date and was ignored")
+            continue
+        try:
+            exp_dt = dt.datetime.fromisoformat(exp.strip())
+        except ValueError:
+            warnings.append(f"exemption for {cid} has malformed expires '{exp}' and was ignored")
+            continue
+        if exp_dt.tzinfo is None:
+            exp_dt = exp_dt.replace(tzinfo=dt.timezone.utc)
+        if exp_dt < now:
+            warnings.append(f"exemption for {cid} expired on {exp.strip()} and was ignored")
+            continue
         active[cid] = ex
-    return active
+    return active, warnings
 
 
 # --------------------------------------------------------------------------- #
@@ -317,11 +453,16 @@ def evaluate(manifest: dict, ctx: Context, exemptions: dict[str, dict]) -> list[
         kind = enf.get("kind", "none")
 
         if cid in exemptions:
+            ex = exemptions[cid]
+            approver = str(ex.get("approver", "")).strip() or None
+            expires = str(ex.get("expires", "")).strip() or None
             results.append(ClauseResult(cid, clause.get("title", ""), sev, kind,
                                         Verdict.EXEMPT,
-                                        f"waived: {exemptions[cid].get('reason','')} "
-                                        f"(approver {exemptions[cid].get('approver','?')}, "
-                                        f"expires {exemptions[cid].get('expires','n/a')})"))
+                                        f"waived: {ex.get('reason','')} "
+                                        f"(approver {approver or '?'}, "
+                                        f"expires {expires or 'n/a'})",
+                                        approver=approver,
+                                        expires=expires))
             continue
 
         checker = _DISPATCH.get(kind, check_soft)
@@ -358,7 +499,8 @@ _BADGE = {
 
 
 def render_markdown(results: list[ClauseResult], staleness: list[str],
-                    manifest: dict, blocking_count: int) -> str:
+                    manifest: dict, blocking_count: int,
+                    exemption_warnings: Optional[list[str]] = None) -> str:
     counts: dict[str, int] = {}
     for r in results:
         counts[r.verdict.value] = counts.get(r.verdict.value, 0) + 1
@@ -377,6 +519,10 @@ def render_markdown(results: list[ClauseResult], staleness: list[str],
         lines += ["## ⚠️ Staleness", "",
                   "Contract may not reflect its sources — regenerate:", ""]
         lines += [f"- {p}" for p in staleness] + [""]
+    if exemption_warnings:
+        lines += ["## Exemption warnings", "",
+                  "The following exemption entries were ignored or flagged:", ""]
+        lines += [f"- {w}" for w in exemption_warnings] + [""]
     lines += ["## Clauses", "",
               "| | Clause | Sev | Runtime | Verdict | Detail |",
               "|--|--------|-----|---------|---------|--------|"]
@@ -421,21 +567,36 @@ def main(argv: Optional[list[str]] = None) -> int:
         judge_cmd=args.judge_cmd,
     )
 
-    exemptions = load_exemptions(Path(args.exemptions) if args.exemptions else None, ctx.now)
+    known_ids = {c["id"] for c in manifest.get("clauses", []) if "id" in c}
+    try:
+        exemptions, exemption_warnings = load_exemptions(
+            Path(args.exemptions) if args.exemptions else None,
+            ctx.now,
+            known_ids=known_ids,
+        )
+    except (FileNotFoundError, ValueError, json.JSONDecodeError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
     staleness = [] if args.no_staleness else staleness_failures(manifest, ctx)
     results = evaluate(manifest, ctx, exemptions)
 
     blocking_count = sum(1 for r in results if r.blocking) + (len(staleness) if staleness else 0)
-    report_md = render_markdown(results, staleness, manifest, blocking_count)
+    report_md = render_markdown(results, staleness, manifest, blocking_count, exemption_warnings)
 
     if args.report:
         Path(args.report).write_text(report_md)
     if args.json_report:
+        def _serialize_result(r: ClauseResult) -> dict:
+            row = {k: v for k, v in r.__dict__.items() if v is not None}
+            row["verdict"] = r.verdict.value
+            return row
+
         Path(args.json_report).write_text(json.dumps({
             "profile": manifest.get("profile"),
             "blocking": blocking_count,
             "staleness": staleness,
-            "results": [r.__dict__ | {"verdict": r.verdict.value} for r in results],
+            "exemption_warnings": exemption_warnings,
+            "results": [_serialize_result(r) for r in results],
         }, indent=2, default=str))
 
     print(report_md)

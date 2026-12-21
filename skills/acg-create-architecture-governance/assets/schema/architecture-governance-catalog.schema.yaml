@@ -88,8 +88,9 @@ properties:
       type: object
       required: [artifact, field]
       properties:
-        artifact: { type: string, description: "e.g. ARC-001-PRIN, ARC-001-REQ" }
+        artifact: { type: string, description: "e.g. ARC-001-PRIN, ARC-001-REQ, or a relative file path" }
         field:    { type: string, description: "e.g. 'Principle 4 / Validation Gates', 'NFR-SEC-003'" }
+        sha256:   { type: string, description: "Optional SHA-256 hex digest of the source artifact for CI-safe staleness checks" }
 
   applicability:
     type: object
@@ -131,6 +132,10 @@ properties:
       evidence:
         type: string
         description: "For manual-evidence: what artifact proves compliance (e.g. ADR + DPIA link)."
+      evidence_tokens:
+        type: array
+        items: { type: string }
+        description: "For manual-evidence: required whole-word tokens (all must appear in architecture text or project file names)."
 
   scf_domain:
     type: string

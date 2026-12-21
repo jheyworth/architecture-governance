@@ -39,9 +39,26 @@ def applicable(clause: dict, ctx: dict) -> bool:
     return True
 
 
-def resolve(catalog: dict, profile: dict, overlay: dict | None) -> dict:
+def resolve(
+    catalog: dict,
+    profile: dict,
+    overlay: dict | None,
+    *,
+    generated_at: str | None = None,
+    strict_pin: bool = False,
+) -> dict:
     by_id = {c["id"]: c for c in catalog.get("clauses", [])}
     prof = profile["profile"]
+    prof_pin = str(prof.get("catalog_version") or "").strip()
+    cat_ver = str(catalog.get("catalog_version") or "").strip()
+    if prof_pin and cat_ver and prof_pin != cat_ver:
+        msg = (
+            f"profile '{prof.get('id', '?')}' pins catalog_version '{prof_pin}', "
+            f"but catalog is '{cat_ver}'"
+        )
+        print(f"WARNING: {msg}", file=sys.stderr)
+        if strict_pin:
+            raise ValueError(msg)
     ctx = prof.get("context", {})
     tailor = prof.get("tailor", {}) or {}
     selected: list[dict] = []
@@ -74,7 +91,7 @@ def resolve(catalog: dict, profile: dict, overlay: dict | None) -> dict:
 
     return {
         "profile": prof["id"],
-        "generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "generatedAt": generated_at or dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "catalogVersion": catalog.get("catalog_version"),
         "frameworks": prof.get("frameworks", []),
         "context": ctx,
@@ -87,10 +104,21 @@ def main() -> int:
     ap.add_argument("--catalog", required=True)
     ap.add_argument("--profile", required=True)
     ap.add_argument("--overlay")
+    ap.add_argument("--generated-at", help="Fixed ISO-8601 timestamp for reproducible output")
+    ap.add_argument("--strict-pin", action="store_true", help="Exit non-zero if profile.catalog_version != catalog.catalog_version")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    sidecar = resolve(load_yaml(Path(a.catalog)), load_yaml(Path(a.profile)),
-                      load_yaml(Path(a.overlay)) if a.overlay else None)
+    try:
+        sidecar = resolve(
+            load_yaml(Path(a.catalog)),
+            load_yaml(Path(a.profile)),
+            load_yaml(Path(a.overlay)) if a.overlay else None,
+            generated_at=a.generated_at,
+            strict_pin=a.strict_pin,
+        )
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     Path(a.out).write_text(json.dumps(sidecar, indent=2))
     print(f"wrote {a.out}: {len(sidecar['clauses'])} clauses "
           f"({sum(1 for c in sidecar['clauses'] if c['severity']=='must')} MUST)")

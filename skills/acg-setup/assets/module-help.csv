@@ -1,3 +1,4 @@
 module,skill,display-name,menu-code,description,action,args,phase,preceded-by,followed-by,required,output-location,outputs
+Architecture Governance,_meta,,,,,,,,,false,https://github.com/jheyworth/architecture-governance,
 Architecture Governance,acg-setup,Setup Architecture Governance,AG,"Install or update Architecture Governance module config and help entries.",configure,"{-H: headless mode}|{inline values: skip prompts with provided values}",anytime,,,false,{project-root}/_bmad,config.yaml and config.user.yaml
 Architecture Governance,acg-create-architecture-governance,Create Architecture Governance,AGC,"Distil a scenario profile into a governance contract, bind it to the architecture workflow, and scaffold conformance + OSCAL export.",create-governance,"{profile: scenario profile id}",solutioning,,bmm:create-architecture,false,governance_output_folder,governance contract + machine sidecar + bmad-create-architecture binding

@@ -8,13 +8,15 @@ Built on the ArcKit → BMAD bridge: a clause **catalog** (arc42, ArcKit princip
 
 ```
 skills/
-  module.yaml                 # module-definition (installer reads this)
-  module-help.csv             # capability registry (_meta + skills)
+  module.yaml                 # canonical module definition (mirrored in acg-setup/assets/)
+  module-help.csv             # canonical capability registry (_meta + skills, mirrored in acg-setup/assets/)
   acg-create-architecture-governance/   # the governance workflow skill
   acg-setup/                        # module setup (writes _bmad/ config)
 ```
 
-Both skills pass the **agentskills.io** reference validator and BMAD Builder's `scan-path-standards`, `prepass-workflow-integrity`, and `prepass-prompt-metrics`. `scan-scripts` is green for the governance skill; for the setup skill it warns only on missing tests for BMAD's own bundled merge scripts — identical to BMAD's own `sample-module-setup`.
+`skills/module.yaml` and `skills/module-help.csv` are canonical; the copies under `skills/acg-setup/assets/` are kept byte-for-byte identical for standalone skill installs and enforced by the test suite.
+
+Both skills follow the **agentskills.io** skill layout and BMAD Builder conventions.
 
 ## Install
 
@@ -26,7 +28,7 @@ BMAD installs custom modules from a git repo (cloned under `~/.bmad/cache/custom
 
 > **Verify the exact flag before relying on it.** The installer supports URL/custom modules, but confirm the precise invocation (e.g. how the URL is supplied, channel/pin flags) against the current docs: https://docs.bmad-method.org/how-to/non-interactive-installation/ and the external/community-modules guidance. It is intentionally not quoted verbatim here because it was not pinned from source.
 
-The installer places the skills where your AI tool discovers them **and** writes `{project-root}/_bmad/config.yaml` + `module-help.csv`. After install, run `acg-setup` if you need to (re)configure module values.
+The installer places the skills where your AI tool discovers them **and** writes `{project-root}/_bmad/config.yaml` + `module-help.csv`. After install, run `acg-setup` if you need to (re)configure module values (shared settings go in `{project-root}/_bmad/config.yaml`; personal settings in `{project-root}/_bmad/config.user.yaml`). At activation, `acg-create-architecture-governance` reads config in order: `{project-root}/_bmad/config.yaml`, then `{project-root}/_bmad/config.user.yaml`, then `{project-root}/_bmad/bmm/config.yaml` only if present (falling back to `{project-root}/_bmad-output/planning-artifacts` for `planning_artifacts`).
 
 ### B. Manual (degraded, quick test)
 
@@ -51,12 +53,21 @@ Five scenario profiles ship out of the box in `skills/acg-create-architecture-go
 
 ## Use
 
-After install: run `acg-create-architecture-governance` (or `/arckit`-style invocation per your tool) to pick a profile, generate the contract + machine sidecar, and emit the binding. Then run `bmad-create-architecture`; the conformance check (`scripts/check_governance_conformance.py`) runs at completion with honest verdicts (`PASS`, `FAIL`, `WARN`, `NEEDS-EVIDENCE`, `NEEDS-REVIEW`, `NEEDS-TOOLING`, `EXEMPT`, `ERROR`, never a silent pass). `scripts/oscal_export.py` turns the result into an OSCAL component-definition and assessment-results.
+After install: run `acg-create-architecture-governance` (or `/arckit`-style invocation per your tool) to pick a profile, generate the contract + machine sidecar, and emit the binding. Then run `bmad-create-architecture`; the conformance check (`scripts/check_governance_conformance.py`) runs at completion with honest verdicts (`PASS`, `FAIL`, `WARN`, `NEEDS-EVIDENCE`, `NEEDS-REVIEW`, `NEEDS-TOOLING`, `EXEMPT`, `ERROR`, never a silent pass). Exemptions require a `reason`, `approver`, and future `expires` date; expired or malformed entries are ignored and reported. Staleness checking applies when clauses declare `derived_from` pointers to project artifacts (comparing `sha256` content hashes when present, and falling back to file modification time otherwise; shipped seed catalog clauses do not declare project-specific `derived_from` entries until layered via an overlay or contract). Tailored Rego clause `params` are passed via `--data`/`-d` as `data.params.<name>`. `scripts/oscal_export.py` exports an OSCAL 1.1.2 component-definition and assessment-results (where waived `EXEMPT` clauses are recorded as `not-satisfied` with reason `waived`, never `satisfied`).
+
+## Testing
+
+Install `pyyaml` and `pytest`, then run the suite from the repository root:
+
+```bash
+python3 -m pytest
+```
 
 ## Status / roadmap
 
 - Five scenario profiles ship in `v0.2.0`; additional domain profiles (e.g. `uk-public-sector`) can be added using the same catalog/profile schema.
 - `enforcement_runtime` config var is declared and ready to wire into stub generation.
-- OSCAL output is correct-by-construction; validate with `oscal-cli` / `compliance-trestle` before formal audit submission.
+- OSCAL 1.1.2 output is validated against `compliance-trestle`'s OSCAL models (covered by an optional test in `test_oscal_export.py`); validate with `oscal-cli` before formal audit submission.
+- External policy runtimes (`conftest`, `opa`, `archunit-ts`, `depcruise`, `archgate`) are shelled out to when installed and return `NEEDS-TOOLING` when absent; CI tests command construction and JSON payloads without installing those binaries.
 
 MIT licensed.
