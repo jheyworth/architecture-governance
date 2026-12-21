@@ -57,4 +57,4 @@ Default priority (highest wins): existing config values, then `assets/module.yam
 
 ## Next Step
 
-Once configured, the user can run `acg-create-architecture-governance` to produce a governance contract and bind it to the architecture workflow.
+Once configured, run `acg-create-architecture-governance` to produce a governance contract and bind it to the architecture workflow. At activation it reads config in order: `{project-root}/_bmad/config.yaml`, then `{project-root}/_bmad/config.user.yaml`, then `{project-root}/_bmad/bmm/config.yaml` only if present (falling back to `{project-root}/_bmad-output/planning-artifacts` for `planning_artifacts`).

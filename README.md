@@ -28,7 +28,7 @@ BMAD installs custom modules from a git repo (cloned under `~/.bmad/cache/custom
 
 > **Verify the exact flag before relying on it.** The installer supports URL/custom modules, but confirm the precise invocation (e.g. how the URL is supplied, channel/pin flags) against the current docs: https://docs.bmad-method.org/how-to/non-interactive-installation/ and the external/community-modules guidance. It is intentionally not quoted verbatim here because it was not pinned from source.
 
-The installer places the skills where your AI tool discovers them **and** writes `{project-root}/_bmad/config.yaml` + `module-help.csv`. After install, run `acg-setup` if you need to (re)configure module values.
+The installer places the skills where your AI tool discovers them **and** writes `{project-root}/_bmad/config.yaml` + `module-help.csv`. After install, run `acg-setup` if you need to (re)configure module values (shared settings go in `{project-root}/_bmad/config.yaml`; personal settings in `{project-root}/_bmad/config.user.yaml`). At activation, `acg-create-architecture-governance` reads config in order: `{project-root}/_bmad/config.yaml`, then `{project-root}/_bmad/config.user.yaml`, then `{project-root}/_bmad/bmm/config.yaml` only if present (falling back to `{project-root}/_bmad-output/planning-artifacts` for `planning_artifacts`).
 
 ### B. Manual (degraded, quick test)
 
