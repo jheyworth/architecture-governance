@@ -28,7 +28,7 @@ clauses:
     arc42_section: 9
     source: { framework: arc42, ref: "§9 Architecture Decisions", version: "v9" }
     scf_domain: GOV
-    enforcement: { kind: manual-evidence, evidence: "ADR exists and is referenced in architecture.md" }
+    enforcement: { kind: manual-evidence, evidence: "ADR exists and is referenced in architecture.md", evidence_tokens: ["ADR"] }
 
   - id: AGC-STRUCT-003
     title: Quality scenarios are measurable
@@ -205,7 +205,7 @@ clauses:
     source: { framework: "ISO/IEC 42001", ref: "AI management system" }
     scf_domain: AAT
     applicability: { use_cases: [regulated-fs, us-banking, ai-high-risk], criticality: [high, critical] }
-    enforcement: { kind: manual-evidence, evidence: "model factsheet + validation ADR" }
+    enforcement: { kind: manual-evidence, evidence: "model factsheet + validation ADR", evidence_tokens: ["factsheet", "ADR"] }
 
   - id: AGC-AI-003
     title: AI management-system controls
@@ -236,7 +236,7 @@ clauses:
     source: { framework: "OWASP LLM Top 10", ref: "LLM01-LLM10" }
     scf_domain: AAT
     applicability: { use_cases: [ai-high-risk, regulated-fs] }
-    enforcement: { kind: manual-evidence, evidence: "LLM threat model + guardrail design" }
+    enforcement: { kind: manual-evidence, evidence: "LLM threat model + guardrail design", evidence_tokens: ["threat model", "guardrail"] }
 
   - id: AGC-AI-006
     title: Agentic safety controls

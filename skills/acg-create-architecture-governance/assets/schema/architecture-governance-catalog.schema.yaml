@@ -131,6 +131,10 @@ properties:
       evidence:
         type: string
         description: "For manual-evidence: what artifact proves compliance (e.g. ADR + DPIA link)."
+      evidence_tokens:
+        type: array
+        items: { type: string }
+        description: "For manual-evidence: required whole-word tokens (all must appear in architecture text or project file names)."
 
   scf_domain:
     type: string

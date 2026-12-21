@@ -164,30 +164,78 @@ def check_archgate(clause: dict, ctx: Context) -> tuple[Verdict, str]:
         else (Verdict.FAIL, _tail(proc.stdout))
 
 
+_SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv"}
+
+
+def _token_matches(token: str, text: str) -> bool:
+    """Whole-word, case-insensitive match: 'ADR' matches 'ADR-001', never 'address'."""
+    if not token or not text:
+        return False
+    return re.search(rf"(?<![A-Za-z0-9]){re.escape(token)}(?![A-Za-z0-9])", text, re.I) is not None
+
+
+def _iter_project_files(project_root: Path):
+    """Walk project_root while skipping VCS, dependency, and cache directories."""
+    if not project_root.exists():
+        return
+    for dirpath, dirnames, filenames in os.walk(project_root):
+        dirnames[:] = [d for d in dirnames if d not in _SKIP_DIRS]
+        base = Path(dirpath)
+        for fname in filenames:
+            yield base / fname
+
+
 def check_manual_evidence(clause: dict, ctx: Context) -> tuple[Verdict, str]:
     """
-    Cannot mechanically verify the control, but CAN verify the evidence exists and
-    is linked. We look for the named ArcKit artifact ids / evidence keywords in the
-    architecture text or as files under the project. Found => PASS (evidence present);
-    absent => NEEDS-EVIDENCE.
+    Cannot mechanically verify the control, but CAN verify required evidence tokens
+    exist and are linked. Prefers explicit enforcement.evidence_tokens; falls back
+    to derived_from artifact ids and uppercase tokens in enforcement.evidence.
+    All tokens must match as whole words in architecture text or project file names.
     """
-    needles: list[str] = []
-    for d in clause.get("derived_from", []):
-        if d.get("artifact"):
-            needles.append(d["artifact"])
-    ev = clause.get("enforcement", {}).get("evidence", "")
-    # Pull obvious artifact tokens out of the evidence sentence (e.g. DPIA, ADR, factsheet).
-    needles += [w for w in ev.replace(",", " ").split() if w.isupper() and len(w) >= 3]
-    if not needles:
+    enf = clause.get("enforcement") or {}
+    raw_tokens = enf.get("evidence_tokens")
+    tokens: list[str] = []
+    if isinstance(raw_tokens, list) and raw_tokens:
+        tokens = [str(t).strip() for t in raw_tokens if str(t).strip()]
+    else:
+        for d in clause.get("derived_from", []):
+            if d.get("artifact"):
+                tokens.append(str(d["artifact"]).strip())
+        ev = enf.get("evidence", "")
+        for word in re.findall(r"[A-Za-z0-9-]+", ev):
+            if word.isupper() and len(word) >= 3 and any(ch.isalpha() for ch in word):
+                tokens.append(word)
+    # Deduplicate preserving order (case-insensitive)
+    deduped: list[str] = []
+    seen_lower: set[str] = set()
+    for tok in tokens:
+        key = tok.lower()
+        if key not in seen_lower:
+            seen_lower.add(key)
+            deduped.append(tok)
+    if not deduped:
         return Verdict.NEEDS_REVIEW, "no evidence anchor declared; manual review required"
-    hit = next((n for n in needles if n.lower() in ctx.architecture_text.lower()), None)
-    if hit:
-        return Verdict.PASS, f"evidence reference found: {hit}"
-    # Secondary: any matching file under project root.
-    for n in needles:
-        if list(ctx.project_root.rglob(f"*{n}*")):
-            return Verdict.PASS, f"evidence artifact present: {n}"
-    return Verdict.NEEDS_EVIDENCE, f"no reference to {needles} in architecture.md or project files"
+
+    project_files: Optional[list[Path]] = None
+    found: list[str] = []
+    missing: list[str] = []
+    for tok in deduped:
+        if _token_matches(tok, ctx.architecture_text):
+            found.append(tok)
+            continue
+        if project_files is None:
+            project_files = list(_iter_project_files(ctx.project_root))
+        if any(_token_matches(tok, f.name) for f in project_files):
+            found.append(f"{tok} (file)")
+        else:
+            missing.append(tok)
+
+    if not missing:
+        return Verdict.PASS, f"evidence references found: {', '.join(found)}"
+    detail = f"missing required evidence: {', '.join(missing)}"
+    if found:
+        detail += f" (found: {', '.join(found)})"
+    return Verdict.NEEDS_EVIDENCE, detail
 
 
 def _parse_judge_verdict(raw: str) -> Optional[Verdict]:

@@ -44,8 +44,71 @@ def test_load_exemptions_timezone():
     finally:
         p.unlink(missing_ok=True)
 
+def test_manual_evidence_word_boundaries_and_all_tokens():
+    with tempfile.TemporaryDirectory() as td:
+        root = pathlib.Path(td)
+        # Skip-dir file must be ignored; substring file 'address.md' must not match ADR
+        (root / ".git").mkdir()
+        (root / ".git" / "ADR-999.md").write_text("ignored")
+        (root / "address.md").write_text("not an ADR")
+
+        adr_clause = {
+            "id": "AGC-STRUCT-002",
+            "enforcement": {
+                "kind": "manual-evidence",
+                "evidence": "ADR exists and is referenced in architecture.md",
+                "evidence_tokens": ["ADR"],
+            },
+        }
+        ai_clause = {
+            "id": "AGC-AI-001",
+            "enforcement": {
+                "kind": "manual-evidence",
+                "evidence": "model factsheet + validation ADR",
+                "evidence_tokens": ["factsheet", "ADR"],
+            },
+        }
+
+        def make_ctx(text: str):
+            return c.Context(root, root / "arch.md", text, False, None)
+
+        # 'address' must NOT satisfy ADR
+        v, _ = c.check_manual_evidence(adr_clause, make_ctx("We will address residency later."))
+        assert v == c.Verdict.NEEDS_EVIDENCE
+
+        # Empty doc must give NEEDS-EVIDENCE
+        v, _ = c.check_manual_evidence(adr_clause, make_ctx(""))
+        assert v == c.Verdict.NEEDS_EVIDENCE
+
+        # 'ADR-001' must satisfy ADR
+        v, _ = c.check_manual_evidence(adr_clause, make_ctx("Decision recorded in ADR-001."))
+        assert v == c.Verdict.PASS
+
+        # AGC-AI-001 with only ADR must give NEEDS-EVIDENCE naming factsheet
+        v, detail = c.check_manual_evidence(ai_clause, make_ctx("Validated in ADR-002."))
+        assert v == c.Verdict.NEEDS_EVIDENCE
+        assert "factsheet" in detail
+
+        # AGC-AI-001 with both tokens gives PASS
+        v, _ = c.check_manual_evidence(ai_clause, make_ctx("Model factsheet linked in ADR-002."))
+        assert v == c.Verdict.PASS
+
+        # Fallback without evidence_tokens also respects word boundaries
+        legacy_clause = {
+            "id": "AGC-LEGACY-001",
+            "enforcement": {"kind": "manual-evidence", "evidence": "ADR exists"},
+        }
+        v, _ = c.check_manual_evidence(legacy_clause, make_ctx("We will address this later."))
+        assert v == c.Verdict.NEEDS_EVIDENCE
+
+        # File-name match works on real whole-word file
+        (root / "ADR-001-residency.md").write_text("decision")
+        v, _ = c.check_manual_evidence(adr_clause, make_ctx("No mention here."))
+        assert v == c.Verdict.PASS
+
 if __name__ == "__main__":
     test_blocking_rules()
     test_parse_judge_verdict()
     test_load_exemptions_timezone()
+    test_manual_evidence_word_boundaries_and_all_tokens()
     print("checker tests passed")
