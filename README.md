@@ -53,7 +53,7 @@ Five scenario profiles ship out of the box in `skills/acg-create-architecture-go
 
 ## Use
 
-After install: run `acg-create-architecture-governance` (or `/arckit`-style invocation per your tool) to pick a profile, generate the contract + machine sidecar, and emit the binding. Then run `bmad-create-architecture`; the conformance check (`scripts/check_governance_conformance.py`) runs at completion with honest verdicts (`PASS`, `FAIL`, `WARN`, `NEEDS-EVIDENCE`, `NEEDS-REVIEW`, `NEEDS-TOOLING`, `EXEMPT`, `ERROR`, never a silent pass). `scripts/oscal_export.py` turns the result into an OSCAL component-definition and assessment-results.
+After install: run `acg-create-architecture-governance` (or `/arckit`-style invocation per your tool) to pick a profile, generate the contract + machine sidecar, and emit the binding. Then run `bmad-create-architecture`; the conformance check (`scripts/check_governance_conformance.py`) runs at completion with honest verdicts (`PASS`, `FAIL`, `WARN`, `NEEDS-EVIDENCE`, `NEEDS-REVIEW`, `NEEDS-TOOLING`, `EXEMPT`, `ERROR`, never a silent pass). Staleness checking applies when clauses declare `derived_from` pointers to project artifacts (comparing `sha256` content hashes when present, and falling back to file modification time otherwise; shipped seed catalog clauses do not declare project-specific `derived_from` entries until layered via an overlay or contract). `scripts/oscal_export.py` turns the result into an OSCAL component-definition and assessment-results.
 
 ## Status / roadmap
 

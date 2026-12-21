@@ -29,6 +29,7 @@ and treated as optional: missing tooling => NEEDS-TOOLING, not a crash, not a pa
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -330,29 +331,56 @@ def _tail(text: str, n: int = 280) -> str:
 # --------------------------------------------------------------------------- #
 
 def staleness_failures(manifest: dict, ctx: Context) -> list[str]:
-    """Return human-readable staleness problems. A source artifact newer than the
-    contract's generatedAt means the contract may no longer reflect its sources."""
+    """Return human-readable staleness problems for clauses declaring derived_from.
+
+    When a derived_from entry provides a sha256 digest, compare content hashes
+    (safe across fresh CI checkouts). Fall back to file mtime vs generatedAt
+    only when no sha256 is recorded.
+    """
     problems: list[str] = []
     gen = manifest.get("generatedAt")
-    if not gen:
+    gen_dt: Optional[dt.datetime] = None
+    if gen:
+        try:
+            gen_dt = dt.datetime.fromisoformat(gen)
+            if gen_dt.tzinfo is None:
+                gen_dt = gen_dt.replace(tzinfo=dt.timezone.utc)
+        except ValueError:
+            return [f"unparseable generatedAt: {gen}"]
+    else:
         return ["contract has no generatedAt; cannot assess staleness"]
-    try:
-        gen_dt = dt.datetime.fromisoformat(gen)
-        if gen_dt.tzinfo is None:
-            gen_dt = gen_dt.replace(tzinfo=dt.timezone.utc)
-    except ValueError:
-        return [f"unparseable generatedAt: {gen}"]
-    seen: set[str] = set()
+
+    project_files: Optional[list[Path]] = None
+    seen: set[tuple[str, str]] = set()
     for clause in manifest.get("clauses", []):
         for d in clause.get("derived_from", []):
-            art = d.get("artifact")
-            if not art or art in seen:
+            art = str(d.get("artifact") or "").strip()
+            expected_sha = str(d.get("sha256") or "").strip().lower()
+            if not art or (art, expected_sha) in seen:
                 continue
-            seen.add(art)
-            for f in ctx.project_root.rglob(f"*{art}*"):
-                mtime = dt.datetime.fromtimestamp(f.stat().st_mtime, dt.timezone.utc)
-                if mtime > gen_dt:
-                    problems.append(f"{art} ({f.name}) modified {mtime.date()} > contract {gen_dt.date()}")
+            seen.add((art, expected_sha))
+
+            direct = ctx.project_root / art
+            if direct.is_file():
+                matches = [direct]
+            else:
+                if project_files is None:
+                    project_files = list(_iter_project_files(ctx.project_root))
+                matches = [f for f in project_files if _token_matches(art, f.name)]
+
+            for f in matches:
+                if expected_sha:
+                    actual_sha = hashlib.sha256(f.read_bytes()).hexdigest()
+                    if actual_sha != expected_sha:
+                        problems.append(
+                            f"{art} ({f.name}) sha256 changed ({actual_sha[:12]} != {expected_sha[:12]})"
+                        )
+                else:
+                    mtime = dt.datetime.fromtimestamp(f.stat().st_mtime, dt.timezone.utc)
+                    if mtime > gen_dt:
+                        problems.append(
+                            f"{art} ({f.name}) modified {mtime.date()} > contract {gen_dt.date()}"
+                        )
     return problems
 
 

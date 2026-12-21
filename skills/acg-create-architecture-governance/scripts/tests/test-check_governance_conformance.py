@@ -197,6 +197,47 @@ def test_rego_params_injection():
             c._tool_available, c._run = orig_avail, orig_run
 
 
+def test_staleness_sha256_and_mtime_fallback():
+    import hashlib, os
+    with tempfile.TemporaryDirectory() as td:
+        root = pathlib.Path(td)
+        art = root / "ARC-001-REQ.md"
+        content = b"# Requirements v1\n"
+        art.write_bytes(content)
+        good_sha = hashlib.sha256(content).hexdigest()
+        # Set mtime AFTER generatedAt to prove sha256 match ignores checkout mtime
+        future_ts = dt.datetime(2027, 1, 1, tzinfo=dt.timezone.utc).timestamp()
+        os.utime(art, (future_ts, future_ts))
+
+        ctx = c.Context(root, root / "arch.md", "", False, None)
+        base_manifest = {"generatedAt": "2026-06-01T00:00:00+00:00"}
+
+        # 1. sha256 match -> no staleness failure despite newer mtime
+        m_match = base_manifest | {
+            "clauses": [{"id": "C1", "derived_from": [{"artifact": "ARC-001-REQ", "field": "NFR-1", "sha256": good_sha}]}]
+        }
+        assert c.staleness_failures(m_match, ctx) == []
+
+        # 2. sha256 mismatch -> flags staleness
+        m_bad = base_manifest | {
+            "clauses": [{"id": "C1", "derived_from": [{"artifact": "ARC-001-REQ", "field": "NFR-1", "sha256": "0" * 64}]}]
+        }
+        probs = c.staleness_failures(m_bad, ctx)
+        assert len(probs) == 1 and "sha256 changed" in probs[0]
+
+        # 3. mtime fallback when sha256 is absent -> flags newer file
+        m_mtime = base_manifest | {
+            "clauses": [{"id": "C1", "derived_from": [{"artifact": "ARC-001-REQ", "field": "NFR-1"}]}]
+        }
+        probs_m = c.staleness_failures(m_mtime, ctx)
+        assert len(probs_m) == 1 and "modified" in probs_m[0]
+
+        # 4. mtime fallback passes when file is older than generatedAt
+        past_ts = dt.datetime(2026, 5, 1, tzinfo=dt.timezone.utc).timestamp()
+        os.utime(art, (past_ts, past_ts))
+        assert c.staleness_failures(m_mtime, ctx) == []
+
+
 if __name__ == "__main__":
     test_blocking_rules()
     test_parse_judge_verdict()
@@ -204,4 +245,5 @@ if __name__ == "__main__":
     test_exemptions_validation_and_missing_file()
     test_manual_evidence_word_boundaries_and_all_tokens()
     test_rego_params_injection()
+    test_staleness_sha256_and_mtime_fallback()
     print("checker tests passed")

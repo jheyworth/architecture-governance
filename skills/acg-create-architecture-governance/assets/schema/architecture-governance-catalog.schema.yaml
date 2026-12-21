@@ -88,8 +88,9 @@ properties:
       type: object
       required: [artifact, field]
       properties:
-        artifact: { type: string, description: "e.g. ARC-001-PRIN, ARC-001-REQ" }
+        artifact: { type: string, description: "e.g. ARC-001-PRIN, ARC-001-REQ, or a relative file path" }
         field:    { type: string, description: "e.g. 'Principle 4 / Validation Gates', 'NFR-SEC-003'" }
+        sha256:   { type: string, description: "Optional SHA-256 hex digest of the source artifact for CI-safe staleness checks" }
 
   applicability:
     type: object
