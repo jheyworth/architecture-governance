@@ -32,9 +32,27 @@ Default priority (highest wins): existing config values, then `assets/module.yam
 
 ## Write Configuration
 
-1. Write a JSON answers file with the collected values.
-2. Merge config: `python3 scripts/merge-config.py --module-yaml assets/module.yaml --answers {answers-file} --config-dir {project-root}/_bmad`.
-3. Merge help entries: `python3 scripts/merge-help-csv.py --source assets/module-help.csv --target {project-root}/_bmad/module-help.csv`.
+1. Write a JSON answers file using the nested `core` and `module` shape expected by `merge-config.py` (a flat JSON silently skips module variables):
+
+   ```json
+   {
+     "core": {
+       "user_name": "Alex",
+       "communication_language": "English",
+       "document_output_language": "English",
+       "output_folder": "{project-root}/_bmad-output"
+     },
+     "module": {
+       "governance_output_folder": "{project-root}/_bmad-output/governance",
+       "enforcement_runtime": "none"
+     }
+   }
+   ```
+
+2. Merge config:
+   `python3 scripts/merge-config.py --config-path {project-root}/_bmad/config.yaml --user-config-path {project-root}/_bmad/config.user.yaml --module-yaml assets/module.yaml --answers {answers-file}`
+3. Merge help entries:
+   `python3 scripts/merge-help-csv.py --source assets/module-help.csv --target {project-root}/_bmad/module-help.csv`
 4. Present a confirmation summary of every value written and the files touched, then show the module greeting from `assets/module.yaml`.
 
 ## Next Step

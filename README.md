@@ -8,11 +8,13 @@ Built on the ArcKit → BMAD bridge: a clause **catalog** (arc42, ArcKit princip
 
 ```
 skills/
-  module.yaml                 # module-definition (installer reads this)
-  module-help.csv             # capability registry (_meta + skills)
+  module.yaml                 # canonical module definition (mirrored in acg-setup/assets/)
+  module-help.csv             # canonical capability registry (_meta + skills, mirrored in acg-setup/assets/)
   acg-create-architecture-governance/   # the governance workflow skill
   acg-setup/                        # module setup (writes _bmad/ config)
 ```
+
+`skills/module.yaml` and `skills/module-help.csv` are canonical; the copies under `skills/acg-setup/assets/` are kept byte-for-byte identical for standalone skill installs and enforced by the test suite.
 
 Both skills pass the **agentskills.io** reference validator and BMAD Builder's `scan-path-standards`, `prepass-workflow-integrity`, and `prepass-prompt-metrics`. `scan-scripts` is green for the governance skill; for the setup skill it warns only on missing tests for BMAD's own bundled merge scripts — identical to BMAD's own `sample-module-setup`.
 

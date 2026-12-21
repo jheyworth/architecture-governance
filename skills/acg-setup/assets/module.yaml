@@ -1,7 +1,7 @@
 code: acg
 name: "Architecture Governance"
 description: "Selectable architecture standards distilled into a governance contract that the architecture workflow adheres to, with conformance checking and OSCAL export."
-module_version: 0.1.0
+module_version: 0.2.0
 default_selected: false
 module_greeting: >
   Architecture Governance is ready. Run the governance workflow to turn a scenario
