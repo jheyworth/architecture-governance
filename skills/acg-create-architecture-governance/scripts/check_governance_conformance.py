@@ -330,26 +330,56 @@ def staleness_failures(manifest: dict, ctx: Context) -> list[str]:
 # Exemptions
 # --------------------------------------------------------------------------- #
 
-def load_exemptions(path: Optional[Path], now: dt.datetime) -> dict[str, dict]:
-    """JSON: { "AGC-SEC-004": {"reason": "...", "approver": "...", "expires": "2026-09-01"} }.
-    Expired exemptions are ignored (and reported)."""
-    if not path or not path.exists():
-        return {}
+def load_exemptions(
+    path: Optional[Path],
+    now: dt.datetime,
+    *,
+    known_ids: Optional[set[str]] = None,
+) -> tuple[dict[str, dict], list[str]]:
+    """Load exemptions JSON: { "AGC-SEC-004": {"reason": "...", "approver": "...", "expires": "2028-06-01"} }.
+
+    Returns (active, warnings). Missing file raises FileNotFoundError so callers can exit 2.
+    Every exemption requires reason, approver, and a valid future expires date.
+    """
+    if path is None:
+        return {}, []
+    if not path.exists():
+        raise FileNotFoundError(f"exemptions file not found: {path}")
     data = json.loads(path.read_text())
+    if not isinstance(data, dict):
+        raise ValueError(f"exemptions file must contain a JSON object: {path}")
+
     active: dict[str, dict] = {}
+    warnings: list[str] = []
     for cid, ex in data.items():
+        if known_ids is not None and cid not in known_ids:
+            warnings.append(f"exemption for unknown clause {cid} (not in contract)")
+            continue
+        if not isinstance(ex, dict):
+            warnings.append(f"exemption for {cid} is not a JSON object and was ignored")
+            continue
+        missing_meta = [k for k in ("reason", "approver") if not str(ex.get(k) or "").strip()]
+        if missing_meta:
+            warnings.append(
+                f"exemption for {cid} missing required {', '.join(missing_meta)} and was ignored"
+            )
+            continue
         exp = ex.get("expires")
-        if exp:
-            try:
-                exp_dt = dt.datetime.fromisoformat(exp)
-                if exp_dt.tzinfo is None:
-                    exp_dt = exp_dt.replace(tzinfo=dt.timezone.utc)
-                if exp_dt < now:
-                    continue  # expired => not active
-            except ValueError:
-                continue
+        if not exp or not isinstance(exp, str) or not exp.strip():
+            warnings.append(f"exemption for {cid} missing required expires date and was ignored")
+            continue
+        try:
+            exp_dt = dt.datetime.fromisoformat(exp.strip())
+        except ValueError:
+            warnings.append(f"exemption for {cid} has malformed expires '{exp}' and was ignored")
+            continue
+        if exp_dt.tzinfo is None:
+            exp_dt = exp_dt.replace(tzinfo=dt.timezone.utc)
+        if exp_dt < now:
+            warnings.append(f"exemption for {cid} expired on {exp.strip()} and was ignored")
+            continue
         active[cid] = ex
-    return active
+    return active, warnings
 
 
 # --------------------------------------------------------------------------- #
@@ -406,7 +436,8 @@ _BADGE = {
 
 
 def render_markdown(results: list[ClauseResult], staleness: list[str],
-                    manifest: dict, blocking_count: int) -> str:
+                    manifest: dict, blocking_count: int,
+                    exemption_warnings: Optional[list[str]] = None) -> str:
     counts: dict[str, int] = {}
     for r in results:
         counts[r.verdict.value] = counts.get(r.verdict.value, 0) + 1
@@ -425,6 +456,10 @@ def render_markdown(results: list[ClauseResult], staleness: list[str],
         lines += ["## ⚠️ Staleness", "",
                   "Contract may not reflect its sources — regenerate:", ""]
         lines += [f"- {p}" for p in staleness] + [""]
+    if exemption_warnings:
+        lines += ["## Exemption warnings", "",
+                  "The following exemption entries were ignored or flagged:", ""]
+        lines += [f"- {w}" for w in exemption_warnings] + [""]
     lines += ["## Clauses", "",
               "| | Clause | Sev | Runtime | Verdict | Detail |",
               "|--|--------|-----|---------|---------|--------|"]
@@ -469,12 +504,21 @@ def main(argv: Optional[list[str]] = None) -> int:
         judge_cmd=args.judge_cmd,
     )
 
-    exemptions = load_exemptions(Path(args.exemptions) if args.exemptions else None, ctx.now)
+    known_ids = {c["id"] for c in manifest.get("clauses", []) if "id" in c}
+    try:
+        exemptions, exemption_warnings = load_exemptions(
+            Path(args.exemptions) if args.exemptions else None,
+            ctx.now,
+            known_ids=known_ids,
+        )
+    except (FileNotFoundError, ValueError, json.JSONDecodeError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
     staleness = [] if args.no_staleness else staleness_failures(manifest, ctx)
     results = evaluate(manifest, ctx, exemptions)
 
     blocking_count = sum(1 for r in results if r.blocking) + (len(staleness) if staleness else 0)
-    report_md = render_markdown(results, staleness, manifest, blocking_count)
+    report_md = render_markdown(results, staleness, manifest, blocking_count, exemption_warnings)
 
     if args.report:
         Path(args.report).write_text(report_md)
@@ -483,6 +527,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             "profile": manifest.get("profile"),
             "blocking": blocking_count,
             "staleness": staleness,
+            "exemption_warnings": exemption_warnings,
             "results": [r.__dict__ | {"verdict": r.verdict.value} for r in results],
         }, indent=2, default=str))
 

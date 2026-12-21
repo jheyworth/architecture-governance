@@ -29,20 +29,60 @@ def test_parse_judge_verdict():
 def test_load_exemptions_timezone():
     now = dt.datetime(2026, 6, 1, 12, 0, tzinfo=dt.timezone.utc)
     payload = {
-        "EXPIRED_TZ": {"reason": "old", "approver": "a", "expires": "2026-06-01T13:00:00+02:00"},
-        "ACTIVE_TZ": {"reason": "ok", "approver": "b", "expires": "2026-06-01T11:00:00-02:00"},
-        "ACTIVE_DATE": {"reason": "ok", "approver": "c", "expires": "2026-06-02"},
+        "EXPIRED_TZ": {"reason": "old", "approver": "a@example.com", "expires": "2026-06-01T13:00:00+02:00"},
+        "ACTIVE_TZ": {"reason": "ok", "approver": "b@example.com", "expires": "2026-06-01T11:00:00-02:00"},
+        "ACTIVE_DATE": {"reason": "ok", "approver": "c@example.com", "expires": "2026-06-02"},
     }
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
         json.dump(payload, tf)
         p = pathlib.Path(tf.name)
     try:
-        active = c.load_exemptions(p, now)
+        active, warnings = c.load_exemptions(p, now)
         assert "EXPIRED_TZ" not in active
         assert "ACTIVE_TZ" in active
         assert "ACTIVE_DATE" in active
+        assert any("EXPIRED_TZ" in w and "expired" in w for w in warnings)
     finally:
         p.unlink(missing_ok=True)
+
+
+def test_exemptions_validation_and_missing_file():
+    now = dt.datetime(2026, 6, 1, 12, 0, tzinfo=dt.timezone.utc)
+    payload = {
+        "AGC-NO-EXPIRY": {"reason": "permanent attempt", "approver": "a@example.com"},
+        "AGC-BAD-EXPIRY": {"reason": "typo", "approver": "a@example.com", "expires": "not-a-date"},
+        "AGC-NO-APPROVER": {"reason": "missing approver", "expires": "2028-01-01"},
+        "AGC-NO-REASON": {"approver": "a@example.com", "expires": "2028-01-01"},
+        "AGC-UNKNOWN": {"reason": "wrong id", "approver": "a@example.com", "expires": "2028-01-01"},
+        "AGC-VALID": {"reason": "ok", "approver": "a@example.com", "expires": "2028-01-01"},
+    }
+    known = {"AGC-NO-EXPIRY", "AGC-BAD-EXPIRY", "AGC-NO-APPROVER", "AGC-NO-REASON", "AGC-VALID"}
+    with tempfile.TemporaryDirectory() as td:
+        root = pathlib.Path(td)
+        ex_path = root / "ex.json"
+        ex_path.write_text(json.dumps(payload))
+        active, warnings = c.load_exemptions(ex_path, now, known_ids=known)
+        assert list(active.keys()) == ["AGC-VALID"]
+        assert len(warnings) == 5
+        assert any("AGC-NO-EXPIRY" in w and "missing required expires" in w for w in warnings)
+        assert any("AGC-BAD-EXPIRY" in w and "malformed expires" in w for w in warnings)
+        assert any("AGC-NO-APPROVER" in w and "approver" in w for w in warnings)
+        assert any("AGC-NO-REASON" in w and "reason" in w for w in warnings)
+        assert any("AGC-UNKNOWN" in w and "unknown clause" in w for w in warnings)
+
+        # Missing --exemptions path must exit with code 2
+        sidecar = root / "clauses.json"
+        sidecar.write_text(json.dumps({"profile": "p", "generatedAt": "2026-06-01T00:00:00+00:00", "clauses": []}))
+        arch = root / "arch.md"
+        arch.write_text("# Arch")
+        rc = c.main([
+            "--clauses", str(sidecar),
+            "--architecture", str(arch),
+            "--project-root", str(root),
+            "--exemptions", str(root / "does-not-exist.json"),
+            "--no-staleness",
+        ])
+        assert rc == 2
 
 def test_manual_evidence_word_boundaries_and_all_tokens():
     with tempfile.TemporaryDirectory() as td:
@@ -110,5 +150,6 @@ if __name__ == "__main__":
     test_blocking_rules()
     test_parse_judge_verdict()
     test_load_exemptions_timezone()
+    test_exemptions_validation_and_missing_file()
     test_manual_evidence_word_boundaries_and_all_tokens()
     print("checker tests passed")

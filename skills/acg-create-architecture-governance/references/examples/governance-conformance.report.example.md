@@ -9,7 +9,7 @@
 
 | | Clause | Sev | Runtime | Verdict | Detail |
 |--|--------|-----|---------|---------|--------|
-| 🟡 | AGC-STRUCT-001 Dependency direction | MUST | archunit-ts | EXEMPT | waived: greenfield; layering rule lands sprint 2 (approver J.Eveland, expires 2026-09-01) |
+| 🟡 | AGC-STRUCT-001 Dependency direction | MUST | archunit-ts | EXEMPT | waived: Example waiver: greenfield project, layering rule lands in sprint 2 (approver jane.doe@example.com, expires 2028-06-01) |
 | ✅ | AGC-STRUCT-002 Significant decisions recorded | MUST | manual-evidence | PASS | evidence reference found: ADR |
 | 🔧 | AGC-SEC-003 Encryption everywhere | MUST | rego | NEEDS-TOOLING **(blocks)** | neither conftest nor opa found |
 | ✅ | AGC-DATA-GDPR-001 DPIA before high-risk processing | MUST | manual-evidence | PASS | evidence reference found: DPIA |
